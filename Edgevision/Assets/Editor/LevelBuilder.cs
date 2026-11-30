@@ -17,10 +17,10 @@ namespace Edgevision.EditorTools
     ///   white lines, ledges white with black lines. Every surface is a box
     ///   mesh whose UVs are baked in WORLD metres, so the grid is always 1 m
     ///   and lines up across neighbouring surfaces. Grabbable objects are
-    ///   Cardboard Boxes (Aegis77). Doors are two orange sliding panels.
+    ///   PolyOne boxes (SM_Boxes_08 cubes, SM_Boxes_09 non-cubes). Doors are two orange sliding panels.
     ///
-    /// LEVEL 1  (x -12..12, floor y 0)
-    ///   Prototype-style room. A 2.4 m ledge runs along the east wall with the
+    /// LEVEL 1  (x -2..12, floor y 0)
+    ///   14 x 14 m square room (ledge included). A 2.4 m ledge runs along the east wall with the
     ///   exit door on top of it: resize a box into a ~1.2 m step, climb up and
     ///   walk to the door to open it.
     ///
@@ -35,7 +35,9 @@ namespace Edgevision.EditorTools
         private const string ScenePath = "Assets/Scenes/Levels.unity";
         private const string GridFolder = "Assets/Materials/Grid";
         private const string MeshAssetPath = "Assets/Materials/Grid/LevelMeshes.asset";
-        private const string BoxPrefabFolder = "Assets/Game Assets/Aegis77/Cardboard Boxes/Prefabs/";
+        private const string BoxPrefabFolder = "Assets/PolyOne/Boxes/Prefabs/";
+        private const string CubeBox = "SM_Boxes_08";    // cube-shaped boxes
+        private const string NonCubeBox = "SM_Boxes_09"; // non-cube boxes
 
         // Layout (metres).
         private const float T = 0.5f;            // wall / slab thickness
@@ -46,7 +48,7 @@ namespace Edgevision.EditorTools
         private const float DoorWidth = 2f;
         private const float DoorHeight = 2.6f;
 
-        private const float L1MinX = -12f, L1MaxX = 12f;           // level 1 interior
+        private const float L1MaxX = 12f, L1MinX = L1MaxX - 2f * HalfWidth; // level 1 interior: 14 x 14 m square incl. ledge
         private const float L2MinX = L1MaxX + T, L2MaxX = L2MinX + 16f; // level 2 interior
         private const float CorridorLength = 8f, CorridorHalfWidth = 2f, CorridorHeight = 3f;
 
@@ -78,7 +80,7 @@ namespace Edgevision.EditorTools
 
             GameUI gameUI = PrototypeRoomBuilder.BuildUI();
             Transform player = PrototypeRoomBuilder.BuildPlayer(gameUI,
-                new Vector3(-9f, 0.1f, 0f), Quaternion.LookRotation(Vector3.right)).transform;
+                new Vector3(L1MinX + 1.5f, 0.1f, 0f), Quaternion.LookRotation(Vector3.right)).transform;
 
             BuildLevel1(player, grabbableLayer);
             BuildLevel2(player, grabbableLayer, buttonBaseMat, buttonRedMat);
@@ -114,9 +116,10 @@ namespace Edgevision.EditorTools
                          LevelDoor.OpenMode.Proximity, player, null);
 
             // Starting boxes (0.5 / 1.0 / 1.5 m): one must be resized to ~1.2 m as a step.
-            CardboardBox("Box 1", root, new Vector3(-6f, 0f, -3f), 0.5f, grabbableLayer);
-            CardboardBox("Box 2", root, new Vector3(-6f, 0f, 0f), 1.0f, grabbableLayer);
-            CardboardBox("Box 3", root, new Vector3(-6f, 0f, 3f), 1.5f, grabbableLayer);
+            float boxX = L1MinX + 5f;
+            GrabbableBox(CubeBox, "Box_Small", root, new Vector3(boxX, 0f, -3f), 0.5f, grabbableLayer);
+            GrabbableBox(CubeBox, "Box_Medium", root, new Vector3(boxX, 0f, 0f), 1.0f, grabbableLayer);
+            GrabbableBox(CubeBox, "Box_Large", root, new Vector3(boxX, 0f, 3f), 1.5f, grabbableLayer);
         }
 
         private static void BuildLevel2(Transform player, int grabbableLayer, Material buttonBaseMat, Material buttonRedMat)
@@ -136,7 +139,7 @@ namespace Edgevision.EditorTools
             WallWithDoor(root, "WallEast", L2MaxX, L2MaxX + T, y, CeilingY, y,
                          LevelDoor.OpenMode.Button, player, button);
 
-            CardboardBox("Box 4", root, new Vector3(L2MinX + 4f, y, -4f), 1.0f, grabbableLayer);
+            GrabbableBox(CubeBox, "Box", root, new Vector3(L2MinX + 4f, y, -4f), 1.0f, grabbableLayer);
         }
 
         private static void BuildLevel3Corridor()
@@ -189,7 +192,7 @@ namespace Edgevision.EditorTools
             so.FindProperty("button").objectReferenceValue = button;
             so.FindProperty("leftPanel").objectReferenceValue = left;
             so.FindProperty("rightPanel").objectReferenceValue = right;
-            so.FindProperty("slideDistance").floatValue = hd;
+            so.FindProperty("slideDistance").floatValue = hd + 0.15f; // slide fully into the wall so open panels are hidden
             so.FindProperty("doorHeight").floatValue = DoorHeight;
             so.ApplyModifiedPropertiesWithoutUndo();
             return door;
@@ -234,19 +237,21 @@ namespace Edgevision.EditorTools
         }
 
         /// <summary>
-        /// Places a Cardboard Boxes prefab as a grabbable object, scaled so its
+        /// Places a PolyOne box prefab as a grabbable object, scaled so its
         /// largest side is targetSize, resting with its bottom on floorPoint.
+        /// SM_Boxes_08 for cubes, SM_Boxes_09 for non-cube boxes.
         /// </summary>
-        private static void CardboardBox(string prefabName, Transform parent, Vector3 floorPoint, float targetSize, int layer)
+        private static void GrabbableBox(string prefabName, string name, Transform parent, Vector3 floorPoint, float targetSize, int layer)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(BoxPrefabFolder + prefabName + ".prefab");
             if (prefab == null)
             {
-                Debug.LogError("[LevelBuilder] Missing cardboard box prefab: " + BoxPrefabFolder + prefabName + ".prefab");
+                Debug.LogError("[LevelBuilder] Missing box prefab: " + BoxPrefabFolder + prefabName + ".prefab");
                 return;
             }
 
             var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            go.name = name;
             go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             Bounds b = RendererBounds(go);
             float largest = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
@@ -278,8 +283,8 @@ namespace Edgevision.EditorTools
         {
             Transform lights = Group(null, "Lights");
             float ly = CeilingY - 0.6f;
-            AddPointLight(lights, "L1_Light_A", new Vector3(-6f, ly, 0f), 16f);
-            AddPointLight(lights, "L1_Light_B", new Vector3(5f, ly, 0f), 16f);
+            AddPointLight(lights, "L1_Light_A", new Vector3(L1MinX + 4f, ly, 0f), 16f);
+            AddPointLight(lights, "L1_Light_B", new Vector3(L1MaxX - 3f, ly, 0f), 16f);
             AddPointLight(lights, "L2_Light", new Vector3((L2MinX + L2MaxX) / 2f, ly, 0f), 16f);
             AddPointLight(lights, "Corridor_Light", new Vector3(L2MaxX + T + CorridorLength / 2f, LedgeHeight + CorridorHeight - 0.4f, 0f), 8f);
 
