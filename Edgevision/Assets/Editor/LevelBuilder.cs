@@ -285,7 +285,7 @@ namespace Edgevision.EditorTools
         private static void BuildLighting()
         {
             Transform lights = Group(null, "Lights");
-            var big = new Vector2(2f, 1f), small = new Vector2(1.5f, 0.75f);
+            Vector2 big = new Vector2(2f, 1f), small = new Vector2(1.5f, 0.75f);
             CeilingLight(lights, "L1_Light_A", new Vector3(L1MinX + 4f, CeilingY, 0f), big, 16f);
             CeilingLight(lights, "L1_Light_B", new Vector3(L1MaxX - 3f, CeilingY, 0f), big, 16f);
             CeilingLight(lights, "L2_Light", new Vector3((L2MinX + L2MaxX) / 2f, CeilingY, 0f), big, 16f);
