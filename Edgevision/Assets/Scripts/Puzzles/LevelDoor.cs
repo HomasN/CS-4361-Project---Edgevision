@@ -10,7 +10,8 @@ namespace Edgevision
     ///  - Button:    open only while ALL linked PressureButtons are pressed at
     ///               the same time (stand on one, leave boxes on the others).
     ///
-    /// The door never closes on the player while they stand in the doorway.
+    /// A fully open door stays open while the player stands in the doorway, but
+    /// once a door starts closing it finishes closing before it can open again.
     /// The door's pivot is the bottom-centre of the opening.
     /// </summary>
     public class LevelDoor : MonoBehaviour
@@ -38,6 +39,7 @@ namespace Edgevision
 
         private Vector3 leftClosed, rightClosed, slideDirLocal;
         private float amount;
+        private bool closing; // true from the moment the door starts closing until it is fully shut
 
         public bool IsOpen => amount > 0.99f;
 
@@ -62,8 +64,20 @@ namespace Edgevision
                 ? AllButtonsPressed()
                 : PlayerWithin(openDistance);
 
-            if (!wantOpen && amount > 0f && PlayerInDoorway())
-                wantOpen = true; // don't shut the door on the player
+            // Hold a fully open door open while the player stands in the doorway.
+            if (!wantOpen && !closing && amount >= 1f && PlayerInDoorway())
+                wantOpen = true;
+
+            // Once the door starts closing it always finishes closing; it can
+            // only open again after it has shut completely.
+            if (!wantOpen && amount > 0f)
+                closing = true;
+            if (closing)
+            {
+                wantOpen = false;
+                if (amount <= 0f)
+                    closing = false;
+            }
 
             float target = wantOpen ? 1f : 0f;
             if (!Mathf.Approximately(amount, target))
