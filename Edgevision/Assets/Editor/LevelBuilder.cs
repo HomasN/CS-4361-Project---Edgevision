@@ -49,10 +49,10 @@ namespace Edgevision.EditorTools
         private const float DoorHeight = 2.6f;
 
         private const float L1MaxX = 12f, L1MinX = L1MaxX - 2f * HalfWidth; // level 1 interior: 14 x 14 m square incl. ledge
-        private const float L2MinX = L1MaxX + T, L2MaxX = L2MinX + 16f; // level 2 interior
+        private const float L2MinX = L1MaxX + T, L2MaxX = L2MinX + 13f; // level 2 interior
         private const float CorridorLength = 8f, CorridorHalfWidth = 2f, CorridorHeight = 3f;
 
-        private static Material wallMat, floorMat, ledgeMat, doorMat;
+        private static Material wallMat, floorMat, ledgeMat, doorMat, lightPanelMat;
         private static Mesh meshContainer; // main asset that baked meshes are added to
 
         [MenuItem("Edgevision/Build Levels")]
@@ -71,6 +71,8 @@ namespace Edgevision.EditorTools
             floorMat = GridMaterial("M_Grid_Floor", new Color(0.22f, 0.22f, 0.23f), new Color(0.95f, 0.95f, 0.95f)); // dark gray with white grid
             ledgeMat = GridMaterial("M_Grid_Ledge", new Color(0.13f, 0.33f, 0.62f), new Color(0.95f, 0.97f, 1f));    // blueprint: blue with white grid
             doorMat = PrototypeRoomBuilder.CreateMaterial("M_DoorOrange", new Color(1f, 0.5f, 0.1f));
+            lightPanelMat = PrototypeRoomBuilder.CreateMaterial("M_LightPanel", Color.white);
+            PrototypeRoomBuilder.MakeEmissive(lightPanelMat, new Color(3f, 3f, 2.85f));
             Material buttonBaseMat = PrototypeRoomBuilder.CreateMaterial("M_ButtonBase", new Color(0.18f, 0.18f, 0.2f));
             Material buttonRedMat = PrototypeRoomBuilder.CreateMaterial("M_ButtonRed", new Color(0.85f, 0.05f, 0.05f));
 
@@ -138,7 +140,7 @@ namespace Edgevision.EditorTools
             WallWithDoor(root, "WallEast", L2MaxX, L2MaxX + T, y, CeilingY, y,
                          LevelDoor.OpenMode.Button, player, button);
 
-            GrabbableBox(CubeBox, "Box", root, new Vector3(24.73f, y, -4.33f), -25.988f, 1.0f, grabbableLayer);
+            GrabbableBox(CubeBox, "Box", root, new Vector3(21.73f, y, -4.33f), -25.988f, 1.0f, grabbableLayer);
         }
 
         private static void BuildLevel3Corridor()
@@ -283,22 +285,48 @@ namespace Edgevision.EditorTools
         private static void BuildLighting()
         {
             Transform lights = Group(null, "Lights");
-            float ly = CeilingY - 0.6f;
-            AddPointLight(lights, "L1_Light_A", new Vector3(L1MinX + 4f, ly, 0f), 16f);
-            AddPointLight(lights, "L1_Light_B", new Vector3(L1MaxX - 3f, ly, 0f), 16f);
-            AddPointLight(lights, "L2_Light", new Vector3((L2MinX + L2MaxX) / 2f, ly, 0f), 16f);
-            AddPointLight(lights, "Corridor_Light", new Vector3(L2MaxX + T + CorridorLength / 2f, LedgeHeight + CorridorHeight - 0.4f, 0f), 8f);
+            var big = new Vector2(2f, 1f), small = new Vector2(1.5f, 0.75f);
+            CeilingLight(lights, "L1_Light_A", new Vector3(L1MinX + 4f, CeilingY, 0f), big, 16f);
+            CeilingLight(lights, "L1_Light_B", new Vector3(L1MaxX - 3f, CeilingY, 0f), big, 16f);
+            CeilingLight(lights, "L2_Light", new Vector3((L2MinX + L2MaxX) / 2f, CeilingY, 0f), big, 16f);
+            CeilingLight(lights, "Corridor_Light", new Vector3(L2MaxX + T + CorridorLength / 2f, LedgeHeight + CorridorHeight, 0f), small, 8f);
 
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.5f, 0.5f, 0.52f);
         }
 
-        private static void AddPointLight(Transform parent, string name, Vector3 position, float range)
+        /// <summary>
+        /// Rectangular flat ceiling light: a thin glowing panel flush with the
+        /// ceiling (size = x by z metres) with a real-time point light just below it.
+        /// (URP has no real-time area lights, so the panel is emissive and the
+        /// point light does the actual lighting.)
+        /// </summary>
+        private static void CeilingLight(Transform parent, string name, Vector3 ceilingPoint, Vector2 size, float range)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
-            go.transform.position = position;
+            go.transform.position = ceilingPoint;
+
+            const float panelThickness = 0.06f;
+            GameObject panel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            panel.name = "Panel";
+            Object.DestroyImmediate(panel.GetComponent<Collider>());
+            panel.transform.SetParent(go.transform, false);
+            panel.transform.localPosition = new Vector3(0f, -panelThickness / 2f + 0.01f, 0f);
+            panel.transform.localScale = new Vector3(size.x, panelThickness, size.y);
+            var mr = panel.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = lightPanelMat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+            var lightGo = new GameObject("Light");
+            lightGo.transform.SetParent(go.transform, false);
+            lightGo.transform.localPosition = new Vector3(0f, -0.4f, 0f);
+            AddPointLight(lightGo, range);
+        }
+
+        private static void AddPointLight(GameObject go, float range)
+        {
             Light l = go.AddComponent<Light>();
             l.type = LightType.Point;
             l.color = new Color(1f, 0.98f, 0.95f);
