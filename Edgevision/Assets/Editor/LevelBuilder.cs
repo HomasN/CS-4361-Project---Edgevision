@@ -13,8 +13,8 @@ namespace Edgevision.EditorTools
     ///
     /// LOOK
     ///   Grid textures are generated with GridBox Architect Lite (1 m cells):
-    ///   walls + ceiling blueprint blue with white lines, floors dark gray with
-    ///   white lines, ledges white with black lines. Every surface is a box
+    ///   walls + ceiling white with black lines, floors dark gray with
+    ///   white lines, ledges blueprint blue with white lines. Every surface is a box
     ///   mesh whose UVs are baked in WORLD metres, so the grid is always 1 m
     ///   and lines up across neighbouring surfaces. Grabbable objects are
     ///   PolyOne boxes (SM_Boxes_08 cubes, SM_Boxes_09 non-cubes). Doors are two orange sliding panels.
@@ -67,13 +67,12 @@ namespace Edgevision.EditorTools
             PrototypeRoomBuilder.EnsureGrabbableLayer();
             int grabbableLayer = LayerMask.NameToLayer(PrototypeRoomBuilder.GrabbableLayerName);
 
-            wallMat = GridMaterial("M_Grid_Wall", new Color(0.13f, 0.33f, 0.62f), new Color(0.95f, 0.97f, 1f)); // blueprint: blue with white grid
-            floorMat = GridMaterial("M_Grid_Floor", new Color(0.22f, 0.22f, 0.23f), new Color(0.95f, 0.95f, 0.95f));
-            ledgeMat = GridMaterial("M_Grid_Ledge", new Color(0.97f, 0.97f, 0.97f), new Color(0.05f, 0.05f, 0.05f));
+            wallMat = GridMaterial("M_Grid_Wall", new Color(0.97f, 0.97f, 0.97f), new Color(0.05f, 0.05f, 0.05f));  // white with black grid
+            floorMat = GridMaterial("M_Grid_Floor", new Color(0.22f, 0.22f, 0.23f), new Color(0.95f, 0.95f, 0.95f)); // dark gray with white grid
+            ledgeMat = GridMaterial("M_Grid_Ledge", new Color(0.13f, 0.33f, 0.62f), new Color(0.95f, 0.97f, 1f));    // blueprint: blue with white grid
             doorMat = PrototypeRoomBuilder.CreateMaterial("M_DoorOrange", new Color(1f, 0.5f, 0.1f));
             Material buttonBaseMat = PrototypeRoomBuilder.CreateMaterial("M_ButtonBase", new Color(0.18f, 0.18f, 0.2f));
             Material buttonRedMat = PrototypeRoomBuilder.CreateMaterial("M_ButtonRed", new Color(0.85f, 0.05f, 0.05f));
-            PrototypeRoomBuilder.MakeEmissive(buttonRedMat, new Color(0.6f, 0.02f, 0.02f));
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             BeginMeshAsset();
@@ -116,10 +115,10 @@ namespace Edgevision.EditorTools
                          LevelDoor.OpenMode.Proximity, player, null);
 
             // Starting boxes (0.5 / 1.0 / 1.5 m): one must be resized to ~1.2 m as a step.
-            float boxX = L1MinX + 5f;
-            GrabbableBox(NonCubeBox, "Box_Long", root, new Vector3(boxX, 0f, -3f), 1.0f, grabbableLayer);
-            GrabbableBox(CubeBox, "Box_Medium", root, new Vector3(boxX, 0f, 0f), 1.0f, grabbableLayer);
-            GrabbableBox(CubeBox, "Box_Large", root, new Vector3(boxX, 0f, 3f), 1.5f, grabbableLayer);
+            // Positions / yaw taken from the hand-tuned layout in Levels.unity.
+            GrabbableBox(NonCubeBox, "Box_Long", root, new Vector3(4.10f, 0f, -1.79f), -47.716f, 1.0f, grabbableLayer);
+            GrabbableBox(CubeBox, "Box_Medium", root, new Vector3(5.28f, 0f, -4.46f), 13.995f, 1.0f, grabbableLayer);
+            GrabbableBox(CubeBox, "Box_Large", root, new Vector3(3.00f, 0f, 3.00f), 28.227f, 1.5f, grabbableLayer);
         }
 
         private static void BuildLevel2(Transform player, int grabbableLayer, Material buttonBaseMat, Material buttonRedMat)
@@ -139,7 +138,7 @@ namespace Edgevision.EditorTools
             WallWithDoor(root, "WallEast", L2MaxX, L2MaxX + T, y, CeilingY, y,
                          LevelDoor.OpenMode.Button, player, button);
 
-            GrabbableBox(CubeBox, "Box", root, new Vector3(L2MinX + 4f, y, -4f), 1.0f, grabbableLayer);
+            GrabbableBox(CubeBox, "Box", root, new Vector3(24.73f, y, -4.33f), -25.988f, 1.0f, grabbableLayer);
         }
 
         private static void BuildLevel3Corridor()
@@ -241,7 +240,8 @@ namespace Edgevision.EditorTools
         /// largest side is targetSize, resting with its bottom on floorPoint.
         /// SM_Boxes_08 for cubes, SM_Boxes_09 for non-cube boxes.
         /// </summary>
-        private static void GrabbableBox(string prefabName, string name, Transform parent, Vector3 floorPoint, float targetSize, int layer)
+        private static void GrabbableBox(string prefabName, string name, Transform parent, Vector3 floorPoint,
+                                         float yaw, float targetSize, int layer)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(BoxPrefabFolder + prefabName + ".prefab");
             if (prefab == null)
@@ -258,11 +258,12 @@ namespace Edgevision.EditorTools
             float s = largest > 0.001f ? targetSize / largest : 1f;
             go.transform.localScale = go.transform.localScale * s;
 
-            // Rest the scaled box's bottom-centre on floorPoint (+1 cm so it drops into place).
-            Vector3 offset = b.center * s;
-            go.transform.position = new Vector3(floorPoint.x - offset.x,
-                                                floorPoint.y - (b.min.y * s) + 0.01f,
-                                                floorPoint.z - offset.z);
+            // Turn it by yaw, then rest the scaled box's bottom-centre on floorPoint (+1 cm so it drops into place).
+            Quaternion rot = Quaternion.Euler(0f, yaw, 0f);
+            Vector3 offset = rot * (b.center * s);
+            go.transform.SetPositionAndRotation(new Vector3(floorPoint.x - offset.x,
+                                                            floorPoint.y - (b.min.y * s) + 0.01f,
+                                                            floorPoint.z - offset.z), rot);
             go.transform.SetParent(parent, true);
 
             foreach (Transform t in go.GetComponentsInChildren<Transform>(true))
