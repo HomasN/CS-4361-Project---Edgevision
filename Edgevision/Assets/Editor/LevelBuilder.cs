@@ -8,7 +8,8 @@ namespace Edgevision.EditorTools
 {
     /// <summary>
     /// Builds the playable levels as one continuous scene from the
-    /// Modular Sci-Fi Pack (Clean style) floor, wall, ceiling and door prefabs.
+    /// Modular Sci-Fi Pack floor, wall (Wall2_2.007), ceiling and door prefabs,
+    /// always in the Clean (white) style.
     /// Menu: Edgevision > Build Levels.
     ///
     /// LEVEL 1  (x -12..12, floor y 0)
@@ -32,9 +33,13 @@ namespace Edgevision.EditorTools
     public static class LevelBuilder
     {
         private const string ScenePath = "Assets/Scenes/Levels.unity";
-        private const string PackPath = "Assets/Modular_SciFi_Pack (146 Objects, LowPoly)/Prefabs/Clean/";
+        // Always use the pack's CLEAN (white) style, never Metal.
+        private const string PackRoot = "Assets/Modular_SciFi_Pack (146 Objects, LowPoly)/";
+        private const string PackPath = PackRoot + "Prefabs/Clean/";
+        private const string CleanMaterialPath = PackRoot + "Materials/Clean.mat";
+        private const string CleanTransparentMaterialPath = PackRoot + "Materials/CleanTransparent.mat";
         private const string FloorPrefabPath = PackPath + "Floor/Floor4_4.prefab";
-        private const string WallPrefabPath = PackPath + "Walls/Wall2_3.prefab";
+        private const string WallPrefabPath = PackPath + "Walls/Wall2_2.007.prefab";
         private const string CeilingPrefabPath = PackPath + "Ceiling/Ceiling4_4.prefab";
         private const string DoorPrefabPath = PackPath + "Door_Open/Door1_Open.prefab";
 
@@ -55,6 +60,7 @@ namespace Edgevision.EditorTools
         private const float CorridorHalfWidth = 2f;
 
         private static GameObject floorPrefab, wallPrefab, ceilingPrefab, doorPrefab;
+        private static Material cleanMaterial, cleanTransparentMaterial;
         private static Vector2 wallModule;   // (width, height) of one wall tile
         private static Vector2 floorModule;  // (x, z) of one floor tile
         private static Vector2 ceilingModule;
@@ -367,7 +373,29 @@ namespace Edgevision.EditorTools
             go.transform.localScale = s;
             go.isStatic = true;
             PrefabUtility.RecordPrefabInstancePropertyModifications(go.transform);
+            ForceCleanMaterials(go);
             return go;
+        }
+
+        /// <summary>Swaps any Metal-style material on a module for its Clean equivalent.</summary>
+        private static void ForceCleanMaterials(GameObject go)
+        {
+            foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                Material[] mats = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] == null) continue;
+                    if (mats[i].name == "Metal" && cleanMaterial != null) { mats[i] = cleanMaterial; changed = true; }
+                    else if (mats[i].name == "MetalTransparent" && cleanTransparentMaterial != null) { mats[i] = cleanTransparentMaterial; changed = true; }
+                }
+                if (changed)
+                {
+                    r.sharedMaterials = mats;
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(r);
+                }
+            }
         }
 
         private static float ScaleFor(float desired, float actual) =>
@@ -400,6 +428,8 @@ namespace Edgevision.EditorTools
             wallPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(WallPrefabPath);
             ceilingPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CeilingPrefabPath);
             doorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(DoorPrefabPath);
+            cleanMaterial = AssetDatabase.LoadAssetAtPath<Material>(CleanMaterialPath);
+            cleanTransparentMaterial = AssetDatabase.LoadAssetAtPath<Material>(CleanTransparentMaterialPath);
             if (floorPrefab == null || wallPrefab == null || ceilingPrefab == null || doorPrefab == null)
             {
                 Debug.LogError("[LevelBuilder] Modular Sci-Fi Pack prefabs not found under '" + PackPath +
