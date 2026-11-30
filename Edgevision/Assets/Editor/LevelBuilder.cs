@@ -13,7 +13,7 @@ namespace Edgevision.EditorTools
     ///
     /// LOOK
     ///   Grid textures are generated with GridBox Architect Lite (1 m cells):
-    ///   walls + ceiling white with light-gray lines, floors dark gray with
+    ///   walls + ceiling blueprint blue with white lines, floors dark gray with
     ///   white lines, ledges white with black lines. Every surface is a box
     ///   mesh whose UVs are baked in WORLD metres, so the grid is always 1 m
     ///   and lines up across neighbouring surfaces. Grabbable objects are
@@ -67,7 +67,7 @@ namespace Edgevision.EditorTools
             PrototypeRoomBuilder.EnsureGrabbableLayer();
             int grabbableLayer = LayerMask.NameToLayer(PrototypeRoomBuilder.GrabbableLayerName);
 
-            wallMat = GridMaterial("M_Grid_Wall", new Color(0.95f, 0.95f, 0.95f), new Color(0.72f, 0.72f, 0.74f));
+            wallMat = GridMaterial("M_Grid_Wall", new Color(0.13f, 0.33f, 0.62f), new Color(0.95f, 0.97f, 1f)); // blueprint: blue with white grid
             floorMat = GridMaterial("M_Grid_Floor", new Color(0.22f, 0.22f, 0.23f), new Color(0.95f, 0.95f, 0.95f));
             ledgeMat = GridMaterial("M_Grid_Ledge", new Color(0.97f, 0.97f, 0.97f), new Color(0.05f, 0.05f, 0.05f));
             doorMat = PrototypeRoomBuilder.CreateMaterial("M_DoorOrange", new Color(1f, 0.5f, 0.1f));
@@ -117,7 +117,7 @@ namespace Edgevision.EditorTools
 
             // Starting boxes (0.5 / 1.0 / 1.5 m): one must be resized to ~1.2 m as a step.
             float boxX = L1MinX + 5f;
-            GrabbableBox(CubeBox, "Box_Small", root, new Vector3(boxX, 0f, -3f), 0.5f, grabbableLayer);
+            GrabbableBox(NonCubeBox, "Box_Long", root, new Vector3(boxX, 0f, -3f), 1.0f, grabbableLayer);
             GrabbableBox(CubeBox, "Box_Medium", root, new Vector3(boxX, 0f, 0f), 1.0f, grabbableLayer);
             GrabbableBox(CubeBox, "Box_Large", root, new Vector3(boxX, 0f, 3f), 1.5f, grabbableLayer);
         }

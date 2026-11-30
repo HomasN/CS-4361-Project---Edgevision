@@ -180,7 +180,11 @@ namespace Edgevision
 
             grabbable.OnGrabbed(); // unparents, disables colliders, ignore-raycast layer
 
-            Vector3 toObject = grabbable.transform.position - cam.position;
+            // Work with the object's visual CENTRE, not its pivot: many models
+            // (e.g. the PolyOne boxes) have the pivot on their bottom face.
+            BuildSamples(grabbable);
+            Vector3 centreWorld = grabbable.transform.TransformPoint(localBoundsCenter);
+            Vector3 toObject = centreWorld - cam.position;
             float distance = Mathf.Max(0.05f, toObject.magnitude);
             heldScaler.BeginHold(distance); // S0 and D0 captured once
             currentDistance = distance;
@@ -188,8 +192,6 @@ namespace Edgevision
             pickupLocalDirection = cam.InverseTransformDirection(toObject / distance);
             centerProgress = 0f;
             yawRelativeRotation = Quaternion.Inverse(YawRotation(cam)) * grabbable.transform.rotation;
-
-            BuildSamples(grabbable);
 
             currentTarget = null;
             if (highlight != null) highlight.SetTarget(null);
@@ -234,7 +236,10 @@ namespace Edgevision
             float t = FindFarthestDistance(origin, dir, camForward, rotation, unitScale);
             currentDistance = t;
 
-            held.transform.SetPositionAndRotation(origin + dir * t, rotation);
+            // The object's centre sits on the view ray; offset the pivot accordingly.
+            Vector3 centre = origin + dir * t;
+            Vector3 pivot = centre - rotation * Vector3.Scale(localBoundsCenter, heldScaler.ScaleForDistance(t));
+            held.transform.SetPositionAndRotation(pivot, rotation);
             heldScaler.ApplyForDistance(t);
         }
 
@@ -292,7 +297,7 @@ namespace Edgevision
         private bool Overlaps(Vector3 origin, Vector3 dir, Quaternion rotation, Vector3 unitScale, float t, int mask)
         {
             Vector3 scale = unitScale * t;
-            Vector3 center = origin + dir * t + rotation * Vector3.Scale(localBoundsCenter, scale);
+            Vector3 center = origin + dir * t; // bounds centre is on the view ray
             Vector3 half = Vector3.Scale(localBoundsSize * 0.5f, scale);
             half = new Vector3(Mathf.Max(0.001f, half.x - wallMargin),
                                Mathf.Max(0.001f, half.y - wallMargin),
@@ -318,10 +323,10 @@ namespace Edgevision
                             p[axis] = 0.5f * side;
                             p[u] = i / (float)(n - 1) - 0.5f;
                             p[w] = j / (float)(n - 1) - 0.5f;
-                            localSamples.Add(localBoundsCenter + Vector3.Scale(p, localBoundsSize));
+                            localSamples.Add(Vector3.Scale(p, localBoundsSize)); // relative to the bounds centre
                         }
             }
-            localSamples.Add(localBoundsCenter);
+            localSamples.Add(Vector3.zero);
         }
 
         private static void GetLocalBounds(ObjectGrabbable grabbable, out Vector3 center, out Vector3 size)

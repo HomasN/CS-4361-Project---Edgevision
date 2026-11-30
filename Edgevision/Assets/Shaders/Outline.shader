@@ -5,7 +5,7 @@
 // object's centre) by a fixed number of pixels. The object's own front faces
 // hide the middle, so only a constant-width rim around the silhouette shows,
 // whatever the object's size or distance. Pushing along the centre->vertex
-// direction (instead of the normal) keeps hard-edged meshes like cubes
+// direction from the mesh's bounds centre (instead of the normal) keeps hard-edged meshes like cubes
 // watertight at the corners.
 //
 // Drawn in the transparent queue after all opaques, with depth testing, so the
@@ -16,6 +16,7 @@ Shader "Edgevision/Outline"
     {
         _OutlineColor ("Outline Color", Color) = (1, 1, 1, 1)
         _OutlineWidth ("Outline Width (pixels)", Float) = 4
+        _CenterOS ("Object-space centre", Vector) = (0, 0, 0, 0)
     }
 
     SubShader
@@ -41,6 +42,7 @@ Shader "Edgevision/Outline"
             CBUFFER_START(UnityPerMaterial)
                 half4 _OutlineColor;
                 float _OutlineWidth;
+                float4 _CenterOS;
             CBUFFER_END
 
             struct Attributes
@@ -57,7 +59,7 @@ Shader "Edgevision/Outline"
             {
                 Varyings output;
                 float4 clip = TransformObjectToHClip(input.positionOS.xyz);
-                float4 centreClip = TransformObjectToHClip(float3(0, 0, 0));
+                float4 centreClip = TransformObjectToHClip(_CenterOS.xyz);
 
                 // Direction from the object's centre to this vertex on screen.
                 float2 dir = clip.xy / clip.w - centreClip.xy / max(centreClip.w, 1e-4);

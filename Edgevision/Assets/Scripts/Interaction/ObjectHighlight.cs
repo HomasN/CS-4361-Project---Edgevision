@@ -19,6 +19,7 @@ namespace Edgevision
 
         private static readonly int ColorId = Shader.PropertyToID("_OutlineColor");
         private static readonly int WidthId = Shader.PropertyToID("_OutlineWidth");
+        private static readonly int CenterId = Shader.PropertyToID("_CenterOS");
 
         private Material runtimeMaterial;
         private Renderer current;
@@ -58,6 +59,12 @@ namespace Edgevision
 
             if (current != null && runtimeMaterial != null)
             {
+                // Push the outline out from the mesh's centre, not its pivot
+                // (some models have the pivot on their bottom face).
+                MeshFilter mf = current.GetComponent<MeshFilter>();
+                Vector3 centre = mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds.center : Vector3.zero;
+                runtimeMaterial.SetVector(CenterId, centre);
+
                 originalMaterials = current.sharedMaterials;
                 var withOutline = new Material[originalMaterials.Length + 1];
                 originalMaterials.CopyTo(withOutline, 0);
