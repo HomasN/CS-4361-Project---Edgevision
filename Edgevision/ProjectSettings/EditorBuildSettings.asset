@@ -11,6 +11,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/PrototypeRoom.unity
     guid: 03e8ff2d13cdcf14ca207e913be038e3
+  - enabled: 1
+    path: Assets/Scenes/Levels.unity
+    guid: 9c278c982ce918146be0378ca7b03aae
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
