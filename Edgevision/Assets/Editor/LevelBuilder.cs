@@ -289,7 +289,8 @@ namespace Edgevision.EditorTools
             CeilingLight(lights, "L1_Light_A", new Vector3(L1MinX + 4f, CeilingY, 0f), big, 16f);
             CeilingLight(lights, "L1_Light_B", new Vector3(L1MaxX - 3f, CeilingY, 0f), big, 16f);
             CeilingLight(lights, "L2_Light", new Vector3((L2MinX + L2MaxX) / 2f, CeilingY, 0f), big, 16f);
-            CeilingLight(lights, "Corridor_Light", new Vector3(L2MaxX + T + CorridorLength / 2f, LedgeHeight + CorridorHeight, 0f), small, 8f);
+            CeilingLight(lights, "Corridor_Light", new Vector3(L2MaxX + T + CorridorLength / 2f, LedgeHeight + CorridorHeight, 0f), small, 8f,
+                         castShadows: false); // keeps the shadow atlas from overflowing
 
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
@@ -302,7 +303,8 @@ namespace Edgevision.EditorTools
         /// (URP has no real-time area lights, so the panel is emissive and the
         /// point light does the actual lighting.)
         /// </summary>
-        private static void CeilingLight(Transform parent, string name, Vector3 ceilingPoint, Vector2 size, float range)
+        private static void CeilingLight(Transform parent, string name, Vector3 ceilingPoint, Vector2 size, float range,
+                                         bool castShadows = true)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -322,17 +324,17 @@ namespace Edgevision.EditorTools
             var lightGo = new GameObject("Light");
             lightGo.transform.SetParent(go.transform, false);
             lightGo.transform.localPosition = new Vector3(0f, -0.4f, 0f);
-            AddPointLight(lightGo, range);
+            AddPointLight(lightGo, range, castShadows);
         }
 
-        private static void AddPointLight(GameObject go, float range)
+        private static void AddPointLight(GameObject go, float range, bool castShadows)
         {
             Light l = go.AddComponent<Light>();
             l.type = LightType.Point;
             l.color = new Color(1f, 0.98f, 0.95f);
             l.intensity = 2.5f;
             l.range = range;
-            l.shadows = LightShadows.Soft;
+            l.shadows = castShadows ? LightShadows.Soft : LightShadows.None;
         }
 
         // ================================================================ gridded boxes
