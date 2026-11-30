@@ -7,8 +7,8 @@ namespace Edgevision
     /// door opens and back together when it closes.
     ///
     ///  - Proximity: opens when the player walks up to it (Level 1 exit).
-    ///  - Button:    open only while the linked PressureButton is pressed
-    ///               (Level 2: stand on it, or leave a box on it).
+    ///  - Button:    open only while ALL linked PressureButtons are pressed at
+    ///               the same time (stand on one, leave boxes on the others).
     ///
     /// The door never closes on the player while they stand in the doorway.
     /// The door's pivot is the bottom-centre of the opening.
@@ -19,7 +19,7 @@ namespace Edgevision
 
         [SerializeField] private OpenMode mode = OpenMode.Proximity;
         [SerializeField] private Transform player;
-        [SerializeField] private PressureButton button;
+        [SerializeField] private PressureButton[] buttons;
 
         [Header("Panels")]
         [SerializeField] private Transform leftPanel;
@@ -59,7 +59,7 @@ namespace Edgevision
         private void Update()
         {
             bool wantOpen = mode == OpenMode.Button
-                ? button != null && button.IsPressed
+                ? AllButtonsPressed()
                 : PlayerWithin(openDistance);
 
             if (!wantOpen && amount > 0f && PlayerInDoorway())
@@ -71,6 +71,16 @@ namespace Edgevision
                 amount = Mathf.MoveTowards(amount, target, Time.deltaTime / Mathf.Max(0.05f, openTime));
                 Apply();
             }
+        }
+
+        private bool AllButtonsPressed()
+        {
+            if (buttons == null || buttons.Length == 0)
+                return false;
+            foreach (PressureButton b in buttons)
+                if (b == null || !b.IsPressed)
+                    return false;
+            return true;
         }
 
         private void Apply()

@@ -29,7 +29,10 @@ You need to be added as a collaborator on the repo first.
 ### Levels
 1. **Level 1:** the exit door sits on a 2.4 m ledge. Resize a box into a step, climb up, and walk to the door to open it.
 2. **Level 2:** a red button in the middle of the room holds the exit door open only while something is on it. Leave a box on it to get through.
-3. **Level 3:** empty corridor, still to be designed.
+3. **Level 3:** two red buttons must be pressed at the same time to open the exit door. Stand on one and put a box on the other.
+4. **Level 4:** empty corridor, still to be designed.
+
+Boxes can't be carried through doorways into another room.
 
 ### Controls
 | Input | Action |

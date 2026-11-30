@@ -42,7 +42,7 @@ namespace Edgevision
         [SerializeField] private GameUI ui;
 
         [Header("Targeting")]
-        [SerializeField] private float interactionRange = 7.5f;
+        [SerializeField] private float interactionRange = 4.7f;
         [Tooltip("Layer mask containing grabbable objects (the 'Grabbable' layer).")]
         [SerializeField] private LayerMask grabbableMask;
         [Tooltip("Layers treated as solid scenery (walls, floor, ledge). Other grabbables are added automatically.")]
@@ -78,10 +78,18 @@ namespace Edgevision
 
         public bool IsHolding => held != null;
 
-        private int PlacementMask => obstructionMask | grabbableMask;
+        // Doorway barriers (DoorBarrier layer) stop boxes, not the player: they
+        // block placement so a held box can't be pushed into the next room.
+        private int barrierMask;
+        private int PlacementMask => obstructionMask | grabbableMask | barrierMask;
+
+        [Tooltip("Walking this close to a doorway while holding a box drops it on your side.")]
+        [SerializeField] private float doorwayDropDistance = 0.8f;
 
         private void Awake()
         {
+            barrierMask = LayerMask.GetMask(DoorBarrier.LayerName);
+
             if (playerCamera == null)
                 playerCamera = GetComponentInChildren<Camera>();
             if (playerCamera == null && Camera.main != null)
@@ -222,6 +230,13 @@ namespace Edgevision
                 return;
 
             Transform cam = playerCamera.transform;
+
+            // Boxes can't be carried into another room: reaching a doorway drops the box here.
+            if (barrierMask != 0 && Physics.CheckSphere(cam.position, doorwayDropDistance, barrierMask, QueryTriggerInteraction.Ignore))
+            {
+                Release();
+                return;
+            }
             Vector3 origin = cam.position;
             Vector3 camForward = cam.forward;
 

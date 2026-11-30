@@ -28,7 +28,14 @@ namespace Edgevision.EditorTools
     ///   A red square button in the middle of the room holds the exit door
     ///   open only while the player or a box rests on it.
     ///
-    /// LEVEL 3: empty placeholder corridor.
+    /// LEVEL 3  (18 x 8 m, floor y 2.4)
+    ///   Two red buttons must be pressed at the same time to open the exit
+    ///   door in the south wall. A flat long box (plank) is provided.
+    ///
+    /// LEVEL 4: empty placeholder corridor south of Level 3.
+    ///
+    /// Every doorway has an invisible barrier that stops boxes but not the
+    /// player, so boxes can't be carried between rooms.
     /// </summary>
     public static class LevelBuilder
     {
@@ -50,7 +57,12 @@ namespace Edgevision.EditorTools
 
         private const float L1MaxX = 12f, L1MinX = L1MaxX - 2f * HalfWidth; // level 1 interior: 14 x 14 m square incl. ledge
         private const float L2MinX = L1MaxX + T, L2MaxX = L2MinX + 13f; // level 2 interior
+        private const float L3MinX = L2MaxX + T, L3MaxX = L3MinX + 18f; // level 3 interior: 18 x 8 m
+        private const float L3HalfWidth = 4f;
+        private const float L3ExitX = L3MinX + 13.5f;                     // exit door in the south wall
         private const float CorridorLength = 8f, CorridorHalfWidth = 2f, CorridorHeight = 3f;
+        private const string BarrierLayerName = "DoorBarrier";
+        private static int barrierLayer;
 
         private static Material wallMat, floorMat, ledgeMat, doorMat, lightPanelMat;
         private static Mesh meshContainer; // main asset that baked meshes are added to
@@ -65,6 +77,8 @@ namespace Edgevision.EditorTools
             PrototypeRoomBuilder.EnsureFolder(PrototypeRoomBuilder.MaterialsFolder);
             PrototypeRoomBuilder.EnsureFolder(GridFolder);
             PrototypeRoomBuilder.EnsureGrabbableLayer();
+            PrototypeRoomBuilder.EnsureLayer(BarrierLayerName);
+            barrierLayer = LayerMask.NameToLayer(BarrierLayerName);
             int grabbableLayer = LayerMask.NameToLayer(PrototypeRoomBuilder.GrabbableLayerName);
 
             wallMat = GridMaterial("M_Grid_Wall", new Color(0.97f, 0.97f, 0.97f), new Color(0.05f, 0.05f, 0.05f));  // white with black grid
@@ -85,7 +99,8 @@ namespace Edgevision.EditorTools
 
             BuildLevel1(player, grabbableLayer);
             BuildLevel2(player, grabbableLayer, buttonBaseMat, buttonRedMat);
-            BuildLevel3Corridor();
+            BuildLevel3(player, grabbableLayer, buttonBaseMat, buttonRedMat);
+            BuildLevel4Corridor();
             BuildLighting();
 
             AssetDatabase.SaveAssets();
@@ -113,8 +128,8 @@ namespace Edgevision.EditorTools
             Box(root, "Ledge", new Vector3(L1MaxX - LedgeDepth, 0f, -HalfWidth), new Vector3(L1MaxX, LedgeHeight, HalfWidth), ledgeMat);
 
             // East wall (shared with Level 2) with the exit door up on the ledge.
-            WallWithDoor(root, "WallEast", L1MaxX, L1MaxX + T, 0f, CeilingY, LedgeHeight,
-                         LevelDoor.OpenMode.Proximity, player, null);
+            WallWithDoor(root, "WallEast", true, L1MaxX, L1MaxX + T, -HalfWidth, HalfWidth, 0f, CeilingY,
+                         0f, LedgeHeight, LevelDoor.OpenMode.Proximity, player, null);
 
             // Starting boxes (0.5 / 1.0 / 1.5 m): one must be resized to ~1.2 m as a step.
             // Positions / yaw taken from the hand-tuned layout in Levels.unity.
@@ -137,48 +152,97 @@ namespace Edgevision.EditorTools
 
             PressureButton button = BuildButton(root, new Vector3((L2MinX + L2MaxX) / 2f, y, 0f), buttonBaseMat, buttonRedMat);
 
-            WallWithDoor(root, "WallEast", L2MaxX, L2MaxX + T, y, CeilingY, y,
-                         LevelDoor.OpenMode.Button, player, button);
+            WallWithDoor(root, "WallEast", true, L2MaxX, L2MaxX + T, -HalfWidth, HalfWidth, y, CeilingY,
+                         0f, y, LevelDoor.OpenMode.Button, player, new[] { button });
 
             GrabbableBox(CubeBox, "Box", root, new Vector3(21.73f, y, -4.33f), -25.988f, 1.0f, grabbableLayer);
         }
 
-        private static void BuildLevel3Corridor()
+        /// <summary>
+        /// Level 3: two red buttons must be held down AT THE SAME TIME to open
+        /// the exit door in the south wall. A flat long box (plank) is provided.
+        /// Entered through Level 2's exit door (west wall).
+        /// </summary>
+        private static void BuildLevel3(Transform player, int grabbableLayer, Material buttonBaseMat, Material buttonRedMat)
         {
-            Transform root = Group(null, "Level3_Corridor (placeholder)");
-            float y = LedgeHeight, top = y + CorridorHeight;
-            float minX = L2MaxX + T, maxX = minX + CorridorLength;
-            float hw = CorridorHalfWidth;
+            Transform root = Group(null, "Level3");
+            float y = LedgeHeight, hw = L3HalfWidth;
+            float maxX = L3MaxX + T;
 
-            Box(root, "Floor", new Vector3(minX, y - T, -hw - T), new Vector3(maxX + T, y, hw + T), floorMat);
-            Box(root, "Ceiling", new Vector3(minX, top, -hw - T), new Vector3(maxX + T, top + T, hw + T), wallMat);
-            Box(root, "WallNorth", new Vector3(minX, y, hw), new Vector3(maxX + T, top, hw + T), wallMat);
-            Box(root, "WallSouth", new Vector3(minX, y, -hw - T), new Vector3(maxX + T, top, -hw), wallMat);
-            Box(root, "WallEnd", new Vector3(maxX, y, -hw), new Vector3(maxX + T, top, hw), wallMat);
+            Box(root, "Floor", new Vector3(L3MinX, y - T, -hw - T), new Vector3(maxX, y, hw + T), floorMat);
+            Box(root, "Ceiling", new Vector3(L3MinX, CeilingY, -hw - T), new Vector3(maxX, CeilingY + T, hw + T), wallMat);
+            Box(root, "WallNorth", new Vector3(L3MinX, y, hw), new Vector3(maxX, CeilingY, hw + T), wallMat);
+            Box(root, "WallEast", new Vector3(L3MaxX, y, -hw), new Vector3(maxX, CeilingY, hw), wallMat);
+            // West wall is Level 2's east wall.
+
+            PressureButton a = BuildButton(root, new Vector3(L3MinX + 4.6f, y, 0f), buttonBaseMat, buttonRedMat);
+            PressureButton b = BuildButton(root, new Vector3(L3MinX + 12.9f, y, 0f), buttonBaseMat, buttonRedMat);
+            a.name = "RedButton_A";
+            b.name = "RedButton_B";
+
+            WallWithDoor(root, "WallSouth", false, -hw - T, -hw, L3MinX, maxX, y, CeilingY,
+                         L3ExitX, y, LevelDoor.OpenMode.Button, player, new[] { a, b });
+
+            // Long flat box (door thickness) lying near the north wall.
+            GrabbablePlank(NonCubeBox, "Box_Plank", root, new Vector3(L3MinX + 7.1f, y, 2.3f),
+                           new Vector3(3.5f, 0.12f, 1.2f), grabbableLayer);
+        }
+
+        /// <summary>Level 4 placeholder: empty corridor running south from Level 3's exit door.</summary>
+        private static void BuildLevel4Corridor()
+        {
+            Transform root = Group(null, "Level4_Corridor (placeholder)");
+            float y = LedgeHeight, top = y + CorridorHeight;
+            float hw = CorridorHalfWidth;
+            float minX = L3ExitX - hw, maxX = L3ExitX + hw;
+            float startZ = -L3HalfWidth - T, endZ = startZ - CorridorLength;
+
+            Box(root, "Floor", new Vector3(minX - T, y - T, endZ - T), new Vector3(maxX + T, y, startZ), floorMat);
+            Box(root, "Ceiling", new Vector3(minX - T, top, endZ - T), new Vector3(maxX + T, top + T, startZ), wallMat);
+            Box(root, "WallWest", new Vector3(minX - T, y, endZ - T), new Vector3(minX, top, startZ), wallMat);
+            Box(root, "WallEast", new Vector3(maxX, y, endZ - T), new Vector3(maxX + T, top, startZ), wallMat);
+            Box(root, "WallEnd", new Vector3(minX, y, endZ - T), new Vector3(maxX, top, endZ), wallMat);
         }
 
         // ================================================================ pieces
 
         /// <summary>
-        /// A wall spanning x0..x1 (thickness) and z -HalfWidth..HalfWidth, from y0 to y1,
-        /// with a door opening centred at z = 0 whose sill is at doorBottom.
+        /// A wall with a door opening. alongZ = true: the wall runs along Z with
+        /// thickness t0..t1 in X; false: it runs along X with thickness t0..t1 in Z.
+        /// It spans a0..a1 along its length and y0..y1 in height; the opening is
+        /// centred at doorCentre (along the wall) with its sill at doorBottom.
         /// </summary>
-        private static LevelDoor WallWithDoor(Transform parent, string name, float x0, float x1, float y0, float y1,
-                                              float doorBottom, LevelDoor.OpenMode mode, Transform player, PressureButton button)
+        private static LevelDoor WallWithDoor(Transform parent, string name, bool alongZ, float t0, float t1,
+                                              float a0, float a1, float y0, float y1, float doorCentre, float doorBottom,
+                                              LevelDoor.OpenMode mode, Transform player, PressureButton[] buttons)
         {
             Transform group = Group(parent, name);
             float hd = DoorWidth / 2f, doorTop = doorBottom + DoorHeight;
+            float d0 = doorCentre - hd, d1 = doorCentre + hd;
+            System.Func<float, float, float, Vector3> P = (along, thick, h) =>
+                alongZ ? new Vector3(thick, h, along) : new Vector3(along, h, thick);
 
-            Box(group, "Left", new Vector3(x0, y0, -HalfWidth), new Vector3(x1, y1, -hd), wallMat);
-            Box(group, "Right", new Vector3(x0, y0, hd), new Vector3(x1, y1, HalfWidth), wallMat);
+            Box(group, "Left", P(a0, t0, y0), P(d0, t1, y1), wallMat);
+            Box(group, "Right", P(d1, t0, y0), P(a1, t1, y1), wallMat);
             if (doorBottom - y0 > 0.01f)
-                Box(group, "BelowDoor", new Vector3(x0, y0, -hd), new Vector3(x1, doorBottom, hd), wallMat);
-            Box(group, "AboveDoor", new Vector3(x0, doorTop, -hd), new Vector3(x1, y1, hd), wallMat);
+                Box(group, "BelowDoor", P(d0, t0, y0), P(d1, t1, doorBottom), wallMat);
+            Box(group, "AboveDoor", P(d0, t0, doorTop), P(d1, t1, y1), wallMat);
 
             // Door: pivot at the bottom-centre of the opening, two orange panels.
+            // Local Z of the door runs along the wall, local X is its thickness.
             var doorGo = new GameObject(name + "_Door");
             doorGo.transform.SetParent(group, false);
-            doorGo.transform.position = new Vector3((x0 + x1) / 2f, doorBottom, 0f);
+            doorGo.transform.SetPositionAndRotation(P(doorCentre, (t0 + t1) / 2f, doorBottom),
+                                                    alongZ ? Quaternion.identity : Quaternion.Euler(0f, 90f, 0f));
+
+            // Invisible barrier in the doorway: stops boxes, lets the player through.
+            var barrier = new GameObject("Barrier");
+            barrier.transform.SetParent(doorGo.transform, false);
+            if (barrierLayer >= 0) barrier.layer = barrierLayer;
+            var barrierCol = barrier.AddComponent<BoxCollider>();
+            barrierCol.center = new Vector3(0f, DoorHeight / 2f, 0f);
+            barrierCol.size = new Vector3(0.1f, DoorHeight, DoorWidth);
+            barrier.AddComponent<DoorBarrier>();
 
             const float panelThickness = 0.12f;
             Transform left = Panel(doorGo.transform, "Panel_L", new Vector3(0f, DoorHeight / 2f, -hd / 2f),
@@ -190,7 +254,10 @@ namespace Edgevision.EditorTools
             var so = new SerializedObject(door);
             so.FindProperty("mode").enumValueIndex = (int)mode;
             so.FindProperty("player").objectReferenceValue = player;
-            so.FindProperty("button").objectReferenceValue = button;
+            SerializedProperty list = so.FindProperty("buttons");
+            list.arraySize = buttons != null ? buttons.Length : 0;
+            for (int i = 0; i < list.arraySize; i++)
+                list.GetArrayElementAtIndex(i).objectReferenceValue = buttons[i];
             so.FindProperty("leftPanel").objectReferenceValue = left;
             so.FindProperty("rightPanel").objectReferenceValue = right;
             so.FindProperty("slideDistance").floatValue = hd + 0.15f; // slide fully into the wall so open panels are hidden
@@ -282,6 +349,61 @@ namespace Edgevision.EditorTools
             PrefabUtility.RecordPrefabInstancePropertyModifications(go);
         }
 
+        /// <summary>
+        /// Places a grabbable box squashed to an exact world size (x = length,
+        /// y = thickness, z = width), lying flat with its bottom on floorPoint.
+        /// The model is turned so its longest side runs along world X and its
+        /// thinnest side points up, whatever the mesh's own axes are.
+        /// </summary>
+        private static void GrabbablePlank(string prefabName, string name, Transform parent, Vector3 floorPoint,
+                                           Vector3 worldSize, int layer)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(BoxPrefabFolder + prefabName + ".prefab");
+            if (prefab == null)
+            {
+                Debug.LogError("[LevelBuilder] Missing box prefab: " + BoxPrefabFolder + prefabName + ".prefab");
+                return;
+            }
+
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            go.name = name;
+            go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            go.transform.localScale = Vector3.one;
+            Bounds b = RendererBounds(go);
+
+            // Rank the mesh's local axes by size: longest -> X, middle -> Z, thinnest -> Y.
+            Vector3 size = b.size;
+            int[] order = { 0, 1, 2 };
+            System.Array.Sort(order, (i, j) => size[j].CompareTo(size[i]));
+            int longAxis = order[0], midAxis = order[1], thinAxis = order[2];
+
+            Vector3 scale = Vector3.one;
+            scale[longAxis] = worldSize.x / Mathf.Max(0.001f, size[longAxis]);
+            scale[midAxis] = worldSize.z / Mathf.Max(0.001f, size[midAxis]);
+            scale[thinAxis] = worldSize.y / Mathf.Max(0.001f, size[thinAxis]);
+
+            Vector3 longDir = Vector3.zero, thinDir = Vector3.zero;
+            longDir[longAxis] = 1f;
+            thinDir[thinAxis] = 1f;
+            // Rotation taking (long, thin) to (world X, world Y).
+            Quaternion rot = Quaternion.Inverse(Quaternion.LookRotation(Vector3.Cross(longDir, thinDir), thinDir));
+
+            go.transform.localScale = scale;
+            Vector3 centreOffset = rot * Vector3.Scale(b.center, scale);
+            go.transform.SetPositionAndRotation(
+                floorPoint + Vector3.up * (worldSize.y / 2f + 0.01f) - centreOffset, rot);
+            go.transform.SetParent(parent, true);
+
+            foreach (Transform t in go.GetComponentsInChildren<Transform>(true))
+                t.gameObject.layer = layer;
+            if (go.GetComponent<Rigidbody>() == null) go.AddComponent<Rigidbody>();
+            if (go.GetComponent<Collider>() == null) go.AddComponent<BoxCollider>();
+            if (go.GetComponent<ObjectGrabbable>() == null) go.AddComponent<ObjectGrabbable>();
+            if (go.GetComponent<PerspectiveScaler>() == null) go.AddComponent<PerspectiveScaler>();
+            PrefabUtility.RecordPrefabInstancePropertyModifications(go.transform);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(go);
+        }
+
         private static void BuildLighting()
         {
             Transform lights = Group(null, "Lights");
@@ -289,7 +411,9 @@ namespace Edgevision.EditorTools
             CeilingLight(lights, "L1_Light_A", new Vector3(L1MinX + 4f, CeilingY, 0f), big, 16f);
             CeilingLight(lights, "L1_Light_B", new Vector3(L1MaxX - 3f, CeilingY, 0f), big, 16f);
             CeilingLight(lights, "L2_Light", new Vector3((L2MinX + L2MaxX) / 2f, CeilingY, 0f), big, 16f);
-            CeilingLight(lights, "Corridor_Light", new Vector3(L2MaxX + T + CorridorLength / 2f, LedgeHeight + CorridorHeight, 0f), small, 8f,
+            CeilingLight(lights, "L3_Light_A", new Vector3(L3MinX + 5f, CeilingY, 0f), big, 14f);
+            CeilingLight(lights, "L3_Light_B", new Vector3(L3MinX + 13f, CeilingY, 0f), big, 14f, castShadows: false);
+            CeilingLight(lights, "Corridor_Light", new Vector3(L3ExitX, LedgeHeight + CorridorHeight, -L3HalfWidth - T - CorridorLength / 2f), small, 8f,
                          castShadows: false); // keeps the shadow atlas from overflowing
 
             RenderSettings.skybox = null;
