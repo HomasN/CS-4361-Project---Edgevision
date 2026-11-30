@@ -175,8 +175,9 @@ namespace Edgevision.EditorTools
             Box(root, "WallEast", new Vector3(L3MaxX, y, -hw), new Vector3(maxX, CeilingY, hw), wallMat);
             // West wall is Level 2's east wall.
 
-            PressureButton a = BuildButton(root, new Vector3(L3MinX + 4.6f, y, 0f), buttonBaseMat, buttonRedMat);
-            PressureButton b = BuildButton(root, new Vector3(L3MinX + 12.9f, y, 0f), buttonBaseMat, buttonRedMat);
+            // Button positions from the hand-tuned layout in Levels.unity.
+            PressureButton a = BuildButton(root, new Vector3(L3MinX + 3.1f, y, -2f), buttonBaseMat, buttonRedMat);
+            PressureButton b = BuildButton(root, new Vector3(L3MinX + 15.4f, y, 2f), buttonBaseMat, buttonRedMat);
             a.name = "RedButton_A";
             b.name = "RedButton_B";
 
