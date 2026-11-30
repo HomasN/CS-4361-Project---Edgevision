@@ -22,8 +22,8 @@ You need to be added as a collaborator on the repo first.
 - The first open takes a few minutes while Unity builds its `Library` cache and downloads packages. `Library` is ignored by Git, so everyone builds their own.
 
 ### 4. Open the levels
-- Open `Assets/Scenes/Levels.unity` and press **Play**.
-- If the scene is missing or looks wrong, run **Edgevision > Build Levels** from the menu bar to rebuild it from the script (`Assets/Editor/LevelBuilder.cs`).
+- Run **Edgevision > Build Levels** from the menu bar, then press **Play** in `Assets/Scenes/Levels.unity`.
+- Re-run it whenever the builder (`Assets/Editor/LevelBuilder.cs`) changes or the scene looks wrong; it rebuilds the scene from scratch.
 - `Assets/Scenes/PrototypeRoom.unity` is the old greybox test room (**Edgevision > Build Prototype Room**).
 
 ### Levels

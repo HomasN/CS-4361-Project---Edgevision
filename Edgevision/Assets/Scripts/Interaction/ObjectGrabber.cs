@@ -42,7 +42,7 @@ namespace Edgevision
         [SerializeField] private GameUI ui;
 
         [Header("Targeting")]
-        [SerializeField] private float interactionRange = 15f;
+        [SerializeField] private float interactionRange = 7.5f;
         [Tooltip("Layer mask containing grabbable objects (the 'Grabbable' layer).")]
         [SerializeField] private LayerMask grabbableMask;
         [Tooltip("Layers treated as solid scenery (walls, floor, ledge). Other grabbables are added automatically.")]
