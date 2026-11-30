@@ -3938,7 +3938,7 @@ MonoBehaviour:
   playerCamera: {fileID: 1811205566}
   highlight: {fileID: 1464871039}
   ui: {fileID: 1035639509}
-  interactionRange: 7.5
+  interactionRange: 4.7
   grabbableMask:
     serializedVersion: 2
     m_Bits: 256

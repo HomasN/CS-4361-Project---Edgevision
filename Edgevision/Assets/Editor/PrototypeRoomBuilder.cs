@@ -439,16 +439,19 @@ namespace Edgevision.EditorTools
             }
         }
 
-        internal static void EnsureGrabbableLayer()
+        internal static void EnsureGrabbableLayer() => EnsureLayer(GrabbableLayerName);
+
+        /// <summary>Adds a user layer with this name to the project if it doesn't exist yet.</summary>
+        internal static void EnsureLayer(string layerName)
         {
-            if (LayerMask.NameToLayer(GrabbableLayerName) >= 0)
+            if (LayerMask.NameToLayer(layerName) >= 0)
                 return;
 
             Object[] assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset");
             if (assets == null || assets.Length == 0)
             {
                 Debug.LogError("[PrototypeRoomBuilder] Could not open TagManager.asset to add the '" +
-                               GrabbableLayerName + "' layer. Add it manually via Edit > Project Settings > Tags and Layers.");
+                               layerName + "' layer. Add it manually via Edit > Project Settings > Tags and Layers.");
                 return;
             }
 
@@ -459,13 +462,13 @@ namespace Edgevision.EditorTools
                 SerializedProperty slot = layers.GetArrayElementAtIndex(i);
                 if (string.IsNullOrEmpty(slot.stringValue))
                 {
-                    slot.stringValue = GrabbableLayerName;
+                    slot.stringValue = layerName;
                     so.ApplyModifiedProperties();
-                    Debug.Log("[PrototypeRoomBuilder] Added layer '" + GrabbableLayerName + "' at slot " + i + ".");
+                    Debug.Log("[PrototypeRoomBuilder] Added layer '" + layerName + "' at slot " + i + ".");
                     return;
                 }
             }
-            Debug.LogError("[PrototypeRoomBuilder] No free layer slot for '" + GrabbableLayerName + "'.");
+            Debug.LogError("[PrototypeRoomBuilder] No free layer slot for '" + layerName + "'.");
         }
 
         internal static void AddSceneToBuildSettings(string scenePath)
