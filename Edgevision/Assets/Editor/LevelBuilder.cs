@@ -1,4 +1,5 @@
-using ModularSciFiPack;
+using System.IO;
+using GridboxGeneratorLite;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -7,64 +8,50 @@ using UnityEngine.SceneManagement;
 namespace Edgevision.EditorTools
 {
     /// <summary>
-    /// Builds the playable levels as one continuous scene from the
-    /// Modular Sci-Fi Pack floor, wall (Wall2_2.007), ceiling and door prefabs,
-    /// always in the Clean (white) style.
-    /// Menu: Edgevision > Build Levels.
+    /// Builds the playable levels as one continuous scene.
+    /// Menu: Edgevision > Build Levels  ->  Assets/Scenes/Levels.unity
+    ///
+    /// LOOK
+    ///   Grid textures are generated with GridBox Architect Lite (1 m cells):
+    ///   walls + ceiling white with light-gray lines, floors dark gray with
+    ///   white lines, ledges white with black lines. Every surface is a box
+    ///   mesh whose UVs are baked in WORLD metres, so the grid is always 1 m
+    ///   and lines up across neighbouring surfaces. Grabbable objects are
+    ///   Cardboard Boxes (Aegis77). Doors are two orange sliding panels.
     ///
     /// LEVEL 1  (x -12..12, floor y 0)
-    ///   Prototype-style room without the doorway wall. A 2.4 m ledge runs
-    ///   along the east wall with the exit door on top of it. The player must
-    ///   resize a box into a ~1.2 m step to climb up; walking up to the door
-    ///   opens it.
+    ///   Prototype-style room. A 2.4 m ledge runs along the east wall with the
+    ///   exit door on top of it: resize a box into a ~1.2 m step, climb up and
+    ///   walk to the door to open it.
     ///
-    /// LEVEL 2  (x 12..28, floor y 2.4 = ledge height)
-    ///   Introduces buttons: a red square button in the middle of the room
-    ///   holds the exit door open only while something is on it. Standing on
-    ///   it opens the door, stepping off closes it, so the player must leave a
-    ///   box on it to get through.
+    /// LEVEL 2  (floor y 2.4)
+    ///   A red square button in the middle of the room holds the exit door
+    ///   open only while the player or a box rests on it.
     ///
-    /// LEVEL 3 placeholder: an empty corridor behind the Level 2 door.
-    ///
-    /// Module sizes are MEASURED from the prefabs at build time, and tiles are
-    /// stretched slightly where needed so walls, floors and ceilings always
-    /// meet exactly regardless of the pack's exact dimensions.
+    /// LEVEL 3: empty placeholder corridor.
     /// </summary>
     public static class LevelBuilder
     {
         private const string ScenePath = "Assets/Scenes/Levels.unity";
-        // Always use the pack's CLEAN (white) style, never Metal.
-        private const string PackRoot = "Assets/Modular_SciFi_Pack (146 Objects, LowPoly)/";
-        private const string PackPath = PackRoot + "Prefabs/Clean/";
-        private const string CleanMaterialPath = PackRoot + "Materials/Clean.mat";
-        private const string CleanTransparentMaterialPath = PackRoot + "Materials/CleanTransparent.mat";
-        private const string FloorPrefabPath = PackPath + "Floor/Floor4_4.prefab";
-        private const string WallPrefabPath = PackPath + "Walls/Wall2_2.007.prefab";
-        private const string CeilingPrefabPath = PackPath + "Ceiling/Ceiling4_4.prefab";
-        private const string DoorPrefabPath = PackPath + "Door_Open/Door1_Open.prefab";
+        private const string GridFolder = "Assets/Materials/Grid";
+        private const string MeshAssetPath = "Assets/Materials/Grid/LevelMeshes.asset";
+        private const string BoxPrefabFolder = "Assets/Game Assets/Aegis77/Cardboard Boxes/Prefabs/";
 
-        // Shared layout.
+        // Layout (metres).
+        private const float T = 0.5f;            // wall / slab thickness
         private const float HalfWidth = 7f;      // rooms span z -7..7
-        private const float CeilingY = 7f;       // both rooms share the ceiling height
+        private const float CeilingY = 7f;
         private const float LedgeHeight = 2.4f;  // jump apex is 1.5 m -> needs a resized box as a step
+        private const float LedgeDepth = 4f;
+        private const float DoorWidth = 2f;
+        private const float DoorHeight = 2.6f;
 
-        // Level 1.
-        private const float L1MinX = -12f, L1MaxX = 12f;
-        private const float LedgeDepth = 4f;     // ledge spans x 8..12
+        private const float L1MinX = -12f, L1MaxX = 12f;           // level 1 interior
+        private const float L2MinX = L1MaxX + T, L2MaxX = L2MinX + 16f; // level 2 interior
+        private const float CorridorLength = 8f, CorridorHalfWidth = 2f, CorridorHeight = 3f;
 
-        // Level 2.
-        private const float L2MaxX = 28f;
-
-        // Level 3 placeholder corridor.
-        private const float CorridorLength = 8f;
-        private const float CorridorHalfWidth = 2f;
-
-        private static GameObject floorPrefab, wallPrefab, ceilingPrefab, doorPrefab;
-        private static Material cleanMaterial, cleanTransparentMaterial;
-        private static Vector2 wallModule;   // (width, height) of one wall tile
-        private static Vector2 floorModule;  // (x, z) of one floor tile
-        private static Vector2 ceilingModule;
-        private static Vector2 doorModule;   // (width, height) of the door frame
+        private static Material wallMat, floorMat, ledgeMat, doorMat;
+        private static Mesh meshContainer; // main asset that baked meshes are added to
 
         [MenuItem("Edgevision/Build Levels")]
         public static void Build()
@@ -74,110 +61,149 @@ namespace Edgevision.EditorTools
                 return;
 
             PrototypeRoomBuilder.EnsureFolder(PrototypeRoomBuilder.MaterialsFolder);
+            PrototypeRoomBuilder.EnsureFolder(GridFolder);
             PrototypeRoomBuilder.EnsureGrabbableLayer();
             int grabbableLayer = LayerMask.NameToLayer(PrototypeRoomBuilder.GrabbableLayerName);
 
-            Material[] cubeMats =
-            {
-                PrototypeRoomBuilder.CreateMaterial("M_Cube_Small",  new Color(0.85f, 0.55f, 0.35f)),
-                PrototypeRoomBuilder.CreateMaterial("M_Cube_Medium", new Color(0.45f, 0.65f, 0.90f)),
-                PrototypeRoomBuilder.CreateMaterial("M_Cube_Large",  new Color(0.75f, 0.45f, 0.70f)),
-            };
+            wallMat = GridMaterial("M_Grid_Wall", new Color(0.95f, 0.95f, 0.95f), new Color(0.72f, 0.72f, 0.74f));
+            floorMat = GridMaterial("M_Grid_Floor", new Color(0.22f, 0.22f, 0.23f), new Color(0.95f, 0.95f, 0.95f));
+            ledgeMat = GridMaterial("M_Grid_Ledge", new Color(0.97f, 0.97f, 0.97f), new Color(0.05f, 0.05f, 0.05f));
+            doorMat = PrototypeRoomBuilder.CreateMaterial("M_DoorOrange", new Color(1f, 0.5f, 0.1f));
             Material buttonBaseMat = PrototypeRoomBuilder.CreateMaterial("M_ButtonBase", new Color(0.18f, 0.18f, 0.2f));
             Material buttonRedMat = PrototypeRoomBuilder.CreateMaterial("M_ButtonRed", new Color(0.85f, 0.05f, 0.05f));
             PrototypeRoomBuilder.MakeEmissive(buttonRedMat, new Color(0.6f, 0.02f, 0.02f));
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            if (!LoadPrefabs()) // measures the modules inside the new, empty scene
-                return;
+            BeginMeshAsset();
 
             GameUI gameUI = PrototypeRoomBuilder.BuildUI();
-            GameObject player = PrototypeRoomBuilder.BuildPlayer(gameUI,
-                new Vector3(-9f, 0.1f, 0f), Quaternion.LookRotation(Vector3.right));
+            Transform player = PrototypeRoomBuilder.BuildPlayer(gameUI,
+                new Vector3(-9f, 0.1f, 0f), Quaternion.LookRotation(Vector3.right)).transform;
 
-            BuildLevel1(player.transform, cubeMats, grabbableLayer);
-            BuildLevel2(player.transform, cubeMats[1], grabbableLayer, buttonBaseMat, buttonRedMat);
+            BuildLevel1(player, grabbableLayer);
+            BuildLevel2(player, grabbableLayer, buttonBaseMat, buttonRedMat);
             BuildLevel3Corridor();
             BuildLighting();
 
+            AssetDatabase.SaveAssets();
             EditorSceneManager.SaveScene(scene, ScenePath);
             PrototypeRoomBuilder.AddSceneToBuildSettings(ScenePath);
             AssetDatabase.SaveAssets();
 
             Selection.activeObject = AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
-            Debug.Log($"[LevelBuilder] Built {ScenePath}. Measured modules: wall {wallModule}, floor {floorModule}, " +
-                      $"ceiling {ceilingModule}, door {doorModule}. Press Play to test.");
+            Debug.Log("[LevelBuilder] Built " + ScenePath + ". Press Play to test.");
         }
 
         // ================================================================ levels
 
-        private static LevelDoor BuildLevel1(Transform player, Material[] cubeMats, int grabbableLayer)
+        private static void BuildLevel1(Transform player, int grabbableLayer)
         {
-            Transform root = new GameObject("Level1").transform;
+            Transform root = Group(null, "Level1");
+            float minX = L1MinX - T, maxX = L1MaxX + T; // include wall thickness for slabs
 
-            FloorArea(root, "Floor", L1MinX, L1MaxX, -HalfWidth, HalfWidth, 0f);
-            CeilingArea(root, "Ceiling", L1MinX, L1MaxX, -HalfWidth, HalfWidth, CeilingY);
+            Box(root, "Floor", new Vector3(minX, -T, -HalfWidth - T), new Vector3(maxX, 0f, HalfWidth + T), floorMat);
+            Box(root, "Ceiling", new Vector3(minX, CeilingY, -HalfWidth - T), new Vector3(maxX, CeilingY + T, HalfWidth + T), wallMat);
+            Box(root, "WallNorth", new Vector3(minX, 0f, HalfWidth), new Vector3(maxX, CeilingY, HalfWidth + T), wallMat);
+            Box(root, "WallSouth", new Vector3(minX, 0f, -HalfWidth - T), new Vector3(maxX, CeilingY, -HalfWidth), wallMat);
+            Box(root, "WallWest", new Vector3(minX, 0f, -HalfWidth), new Vector3(L1MinX, CeilingY, HalfWidth), wallMat);
 
-            WallAlongX(root, "WallNorth", L1MinX, L1MaxX, HalfWidth, 0f, CeilingY);
-            WallAlongX(root, "WallSouth", L1MinX, L1MaxX, -HalfWidth, 0f, CeilingY);
-            WallAlongZ(root, "WallWest", -HalfWidth, HalfWidth, L1MinX, 0f, CeilingY);
+            Box(root, "Ledge", new Vector3(L1MaxX - LedgeDepth, 0f, -HalfWidth), new Vector3(L1MaxX, LedgeHeight, HalfWidth), ledgeMat);
 
-            // Ledge: floor tiles on top, wall tiles on the front face, one solid collider.
-            float ledgeFront = L1MaxX - LedgeDepth;
-            Transform ledge = new GameObject("Ledge").transform;
-            ledge.SetParent(root, false);
-            FloorArea(ledge, "LedgeTop", ledgeFront, L1MaxX, -HalfWidth, HalfWidth, LedgeHeight);
-            WallAlongZ(ledge, "LedgeFront", -HalfWidth, HalfWidth, ledgeFront, 0f, LedgeHeight);
-            var solid = new GameObject("LedgeCollider");
-            solid.transform.SetParent(ledge, false);
-            solid.transform.position = new Vector3(ledgeFront + LedgeDepth / 2f, LedgeHeight / 2f, 0f);
-            solid.AddComponent<BoxCollider>().size = new Vector3(LedgeDepth, LedgeHeight, HalfWidth * 2f);
-
-            // East wall, shared with Level 2, with the exit door up on the ledge.
-            LevelDoor door = WallAlongZWithDoor(root, "WallEast_Door1", -HalfWidth, HalfWidth, L1MaxX, 0f, CeilingY,
-                                                LedgeHeight, LevelDoor.OpenMode.Proximity, player, null);
+            // East wall (shared with Level 2) with the exit door up on the ledge.
+            WallWithDoor(root, "WallEast", L1MaxX, L1MaxX + T, 0f, CeilingY, LedgeHeight,
+                         LevelDoor.OpenMode.Proximity, player, null);
 
             // Starting boxes (0.5 / 1.0 / 1.5 m): one must be resized to ~1.2 m as a step.
-            PrototypeRoomBuilder.CreateGrabbableCube("L1_Cube_Small",  new Vector3(-6f, 0.25f, -3f), 0.5f, cubeMats[0], grabbableLayer);
-            PrototypeRoomBuilder.CreateGrabbableCube("L1_Cube_Medium", new Vector3(-6f, 0.50f,  0f), 1.0f, cubeMats[1], grabbableLayer);
-            PrototypeRoomBuilder.CreateGrabbableCube("L1_Cube_Large",  new Vector3(-6f, 0.75f,  3f), 1.5f, cubeMats[2], grabbableLayer);
-            return door;
+            CardboardBox("Box 1", root, new Vector3(-6f, 0f, -3f), 0.5f, grabbableLayer);
+            CardboardBox("Box 2", root, new Vector3(-6f, 0f, 0f), 1.0f, grabbableLayer);
+            CardboardBox("Box 3", root, new Vector3(-6f, 0f, 3f), 1.5f, grabbableLayer);
         }
 
-        private static void BuildLevel2(Transform player, Material cubeMat, int grabbableLayer,
-                                        Material buttonBaseMat, Material buttonRedMat)
+        private static void BuildLevel2(Transform player, int grabbableLayer, Material buttonBaseMat, Material buttonRedMat)
         {
-            Transform root = new GameObject("Level2").transform;
+            Transform root = Group(null, "Level2");
             float y = LedgeHeight;
+            float maxX = L2MaxX + T;
 
-            FloorArea(root, "Floor", L1MaxX, L2MaxX, -HalfWidth, HalfWidth, y);
-            CeilingArea(root, "Ceiling", L1MaxX, L2MaxX, -HalfWidth, HalfWidth, CeilingY);
-            WallAlongX(root, "WallNorth", L1MaxX, L2MaxX, HalfWidth, y, CeilingY);
-            WallAlongX(root, "WallSouth", L1MaxX, L2MaxX, -HalfWidth, y, CeilingY);
-            // West wall is Level 1's east wall (the modules are double-sided).
+            Box(root, "Floor", new Vector3(L2MinX, y - T, -HalfWidth - T), new Vector3(maxX, y, HalfWidth + T), floorMat);
+            Box(root, "Ceiling", new Vector3(L2MinX, CeilingY, -HalfWidth - T), new Vector3(maxX, CeilingY + T, HalfWidth + T), wallMat);
+            Box(root, "WallNorth", new Vector3(L2MinX, y, HalfWidth), new Vector3(maxX, CeilingY, HalfWidth + T), wallMat);
+            Box(root, "WallSouth", new Vector3(L2MinX, y, -HalfWidth - T), new Vector3(maxX, CeilingY, -HalfWidth), wallMat);
+            // West wall is Level 1's east wall.
 
-            PressureButton button = BuildButton(root, new Vector3((L1MaxX + L2MaxX) / 2f, y, 0f), buttonBaseMat, buttonRedMat);
+            PressureButton button = BuildButton(root, new Vector3((L2MinX + L2MaxX) / 2f, y, 0f), buttonBaseMat, buttonRedMat);
 
-            WallAlongZWithDoor(root, "WallEast_Door2", -HalfWidth, HalfWidth, L2MaxX, y, CeilingY,
-                               y, LevelDoor.OpenMode.Button, player, button);
+            WallWithDoor(root, "WallEast", L2MaxX, L2MaxX + T, y, CeilingY, y,
+                         LevelDoor.OpenMode.Button, player, button);
 
-            // A box to leave on the button.
-            PrototypeRoomBuilder.CreateGrabbableCube("L2_Cube", new Vector3(L1MaxX + 4f, y + 0.5f, -4f), 1.0f, cubeMat, grabbableLayer);
+            CardboardBox("Box 4", root, new Vector3(L2MinX + 4f, y, -4f), 1.0f, grabbableLayer);
         }
 
         private static void BuildLevel3Corridor()
         {
-            Transform root = new GameObject("Level3_Corridor (placeholder)").transform;
-            float y = LedgeHeight;
-            float halfW = Mathf.Max(CorridorHalfWidth, doorModule.x / 2f + 0.5f);
-            float top = y + Mathf.Max(3.4f, doorModule.y + 0.4f);
-            float endX = L2MaxX + CorridorLength;
+            Transform root = Group(null, "Level3_Corridor (placeholder)");
+            float y = LedgeHeight, top = y + CorridorHeight;
+            float minX = L2MaxX + T, maxX = minX + CorridorLength;
+            float hw = CorridorHalfWidth;
 
-            FloorArea(root, "Floor", L2MaxX, endX, -halfW, halfW, y);
-            CeilingArea(root, "Ceiling", L2MaxX, endX, -halfW, halfW, top);
-            WallAlongX(root, "WallNorth", L2MaxX, endX, halfW, y, top);
-            WallAlongX(root, "WallSouth", L2MaxX, endX, -halfW, y, top);
-            WallAlongZ(root, "WallEnd", -halfW, halfW, endX, y, top);
+            Box(root, "Floor", new Vector3(minX, y - T, -hw - T), new Vector3(maxX + T, y, hw + T), floorMat);
+            Box(root, "Ceiling", new Vector3(minX, top, -hw - T), new Vector3(maxX + T, top + T, hw + T), wallMat);
+            Box(root, "WallNorth", new Vector3(minX, y, hw), new Vector3(maxX + T, top, hw + T), wallMat);
+            Box(root, "WallSouth", new Vector3(minX, y, -hw - T), new Vector3(maxX + T, top, -hw), wallMat);
+            Box(root, "WallEnd", new Vector3(maxX, y, -hw), new Vector3(maxX + T, top, hw), wallMat);
+        }
+
+        // ================================================================ pieces
+
+        /// <summary>
+        /// A wall spanning x0..x1 (thickness) and z -HalfWidth..HalfWidth, from y0 to y1,
+        /// with a door opening centred at z = 0 whose sill is at doorBottom.
+        /// </summary>
+        private static LevelDoor WallWithDoor(Transform parent, string name, float x0, float x1, float y0, float y1,
+                                              float doorBottom, LevelDoor.OpenMode mode, Transform player, PressureButton button)
+        {
+            Transform group = Group(parent, name);
+            float hd = DoorWidth / 2f, doorTop = doorBottom + DoorHeight;
+
+            Box(group, "Left", new Vector3(x0, y0, -HalfWidth), new Vector3(x1, y1, -hd), wallMat);
+            Box(group, "Right", new Vector3(x0, y0, hd), new Vector3(x1, y1, HalfWidth), wallMat);
+            if (doorBottom - y0 > 0.01f)
+                Box(group, "BelowDoor", new Vector3(x0, y0, -hd), new Vector3(x1, doorBottom, hd), wallMat);
+            Box(group, "AboveDoor", new Vector3(x0, doorTop, -hd), new Vector3(x1, y1, hd), wallMat);
+
+            // Door: pivot at the bottom-centre of the opening, two orange panels.
+            var doorGo = new GameObject(name + "_Door");
+            doorGo.transform.SetParent(group, false);
+            doorGo.transform.position = new Vector3((x0 + x1) / 2f, doorBottom, 0f);
+
+            const float panelThickness = 0.12f;
+            Transform left = Panel(doorGo.transform, "Panel_L", new Vector3(0f, DoorHeight / 2f, -hd / 2f),
+                                   new Vector3(panelThickness, DoorHeight, hd));
+            Transform right = Panel(doorGo.transform, "Panel_R", new Vector3(0f, DoorHeight / 2f, hd / 2f),
+                                    new Vector3(panelThickness, DoorHeight, hd));
+
+            var door = doorGo.AddComponent<LevelDoor>();
+            var so = new SerializedObject(door);
+            so.FindProperty("mode").enumValueIndex = (int)mode;
+            so.FindProperty("player").objectReferenceValue = player;
+            so.FindProperty("button").objectReferenceValue = button;
+            so.FindProperty("leftPanel").objectReferenceValue = left;
+            so.FindProperty("rightPanel").objectReferenceValue = right;
+            so.FindProperty("slideDistance").floatValue = hd;
+            so.FindProperty("doorHeight").floatValue = DoorHeight;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return door;
+        }
+
+        private static Transform Panel(Transform parent, string name, Vector3 localPos, Vector3 size)
+        {
+            GameObject p = GameObject.CreatePrimitive(PrimitiveType.Cube); // keeps its BoxCollider: blocks when closed
+            p.name = name;
+            p.transform.SetParent(parent, false);
+            p.transform.localPosition = localPos;
+            p.transform.localScale = size;
+            p.GetComponent<Renderer>().sharedMaterial = doorMat;
+            return p.transform;
         }
 
         private static PressureButton BuildButton(Transform parent, Vector3 position, Material baseMat, Material redMat)
@@ -207,18 +233,59 @@ namespace Edgevision.EditorTools
             return button;
         }
 
+        /// <summary>
+        /// Places a Cardboard Boxes prefab as a grabbable object, scaled so its
+        /// largest side is targetSize, resting with its bottom on floorPoint.
+        /// </summary>
+        private static void CardboardBox(string prefabName, Transform parent, Vector3 floorPoint, float targetSize, int layer)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(BoxPrefabFolder + prefabName + ".prefab");
+            if (prefab == null)
+            {
+                Debug.LogError("[LevelBuilder] Missing cardboard box prefab: " + BoxPrefabFolder + prefabName + ".prefab");
+                return;
+            }
+
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            Bounds b = RendererBounds(go);
+            float largest = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
+            float s = largest > 0.001f ? targetSize / largest : 1f;
+            go.transform.localScale = go.transform.localScale * s;
+
+            // Rest the scaled box's bottom-centre on floorPoint (+1 cm so it drops into place).
+            Vector3 offset = b.center * s;
+            go.transform.position = new Vector3(floorPoint.x - offset.x,
+                                                floorPoint.y - (b.min.y * s) + 0.01f,
+                                                floorPoint.z - offset.z);
+            go.transform.SetParent(parent, true);
+
+            foreach (Transform t in go.GetComponentsInChildren<Transform>(true))
+                t.gameObject.layer = layer;
+
+            Rigidbody rb = go.GetComponent<Rigidbody>();
+            if (rb == null) rb = go.AddComponent<Rigidbody>();
+            rb.isKinematic = false;
+            if (go.GetComponent<Collider>() == null)
+                go.AddComponent<BoxCollider>();
+            if (go.GetComponent<ObjectGrabbable>() == null) go.AddComponent<ObjectGrabbable>();
+            if (go.GetComponent<PerspectiveScaler>() == null) go.AddComponent<PerspectiveScaler>();
+            PrefabUtility.RecordPrefabInstancePropertyModifications(go.transform);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(go);
+        }
+
         private static void BuildLighting()
         {
-            var lights = new GameObject("Lights").transform;
+            Transform lights = Group(null, "Lights");
             float ly = CeilingY - 0.6f;
             AddPointLight(lights, "L1_Light_A", new Vector3(-6f, ly, 0f), 16f);
             AddPointLight(lights, "L1_Light_B", new Vector3(5f, ly, 0f), 16f);
-            AddPointLight(lights, "L2_Light", new Vector3((L1MaxX + L2MaxX) / 2f, ly, 0f), 16f);
-            AddPointLight(lights, "Corridor_Light", new Vector3(L2MaxX + CorridorLength / 2f, LedgeHeight + 2.8f, 0f), 8f);
+            AddPointLight(lights, "L2_Light", new Vector3((L2MinX + L2MaxX) / 2f, ly, 0f), 16f);
+            AddPointLight(lights, "Corridor_Light", new Vector3(L2MaxX + T + CorridorLength / 2f, LedgeHeight + CorridorHeight - 0.4f, 0f), 8f);
 
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.45f, 0.47f, 0.5f);
+            RenderSettings.ambientLight = new Color(0.5f, 0.5f, 0.52f);
         }
 
         private static void AddPointLight(Transform parent, string name, Vector3 position, float range)
@@ -228,237 +295,176 @@ namespace Edgevision.EditorTools
             go.transform.position = position;
             Light l = go.AddComponent<Light>();
             l.type = LightType.Point;
-            l.color = new Color(1f, 0.98f, 0.94f);
+            l.color = new Color(1f, 0.98f, 0.95f);
             l.intensity = 2.5f;
             l.range = range;
             l.shadows = LightShadows.Soft;
         }
 
-        // ================================================================ modular building blocks
-
-        private static void FloorArea(Transform parent, string name, float minX, float maxX, float minZ, float maxZ, float topY)
-        {
-            Transform group = Group(parent, name);
-            TileArea(group, floorPrefab, floorModule, minX, maxX, minZ, maxZ, topY, true);
-        }
-
-        private static void CeilingArea(Transform parent, string name, float minX, float maxX, float minZ, float maxZ, float bottomY)
-        {
-            Transform group = Group(parent, name);
-            TileArea(group, ceilingPrefab, ceilingModule, minX, maxX, minZ, maxZ, bottomY, false);
-        }
-
-        private static void TileArea(Transform parent, GameObject prefab, Vector2 module,
-                                     float minX, float maxX, float minZ, float maxZ, float y, bool anchorTop)
-        {
-            int nx = Tiles(maxX - minX, module.x);
-            int nz = Tiles(maxZ - minZ, module.y);
-            float sx = (maxX - minX) / nx, sz = (maxZ - minZ) / nz;
-            for (int i = 0; i < nx; i++)
-                for (int j = 0; j < nz; j++)
-                {
-                    var anchor = new Vector3(minX + sx * (i + 0.5f), y, minZ + sz * (j + 0.5f));
-                    PlaceModule(prefab, parent, anchor, false, new Vector3(sx, 0f, sz), anchorTop);
-                }
-        }
-
-        /// <summary>Wall running along X at a fixed Z, from y0 to y1.</summary>
-        private static void WallAlongX(Transform parent, string name, float minX, float maxX, float z, float y0, float y1)
-        {
-            Transform group = Group(parent, name);
-            WallRun(group, minX, maxX, y0, y1, a => new Vector3(a, 0f, z), false);
-        }
-
-        /// <summary>Wall running along Z at a fixed X, from y0 to y1.</summary>
-        private static void WallAlongZ(Transform parent, string name, float minZ, float maxZ, float x, float y0, float y1)
-        {
-            Transform group = Group(parent, name);
-            WallRun(group, minZ, maxZ, y0, y1, a => new Vector3(x, 0f, a), true);
-        }
-
-        private static void WallRun(Transform parent, float min, float max, float y0, float y1,
-                                    System.Func<float, Vector3> at, bool alongZ)
-        {
-            if (max - min < 0.05f || y1 - y0 < 0.05f)
-                return;
-            int cols = Tiles(max - min, wallModule.x);
-            int rows = Tiles(y1 - y0, wallModule.y);
-            float w = (max - min) / cols, h = (y1 - y0) / rows;
-            for (int c = 0; c < cols; c++)
-                for (int r = 0; r < rows; r++)
-                {
-                    Vector3 anchor = at(min + w * (c + 0.5f));
-                    anchor.y = y0 + h * r;
-                    PlaceModule(wallPrefab, parent, anchor, alongZ, new Vector3(alongZ ? 0f : w, h, alongZ ? w : 0f), false);
-                }
-        }
+        // ================================================================ gridded boxes
 
         /// <summary>
-        /// Wall along Z at a fixed X with a door centred at z = 0 whose sill is
-        /// at doorBottom. Wall tiles fill the space beside, below and above it.
+        /// Static box from world-space min to max corner, with a baked mesh whose
+        /// UVs are world metres (1 texture tile = 1 m on every face).
         /// </summary>
-        private static LevelDoor WallAlongZWithDoor(Transform parent, string name, float minZ, float maxZ, float x,
-                                                    float y0, float y1, float doorBottom,
-                                                    LevelDoor.OpenMode mode, Transform player, PressureButton button)
+        private static GameObject Box(Transform parent, string name, Vector3 min, Vector3 max, Material mat)
         {
-            Transform group = Group(parent, name);
-            float half = doorModule.x / 2f;
-            System.Func<float, Vector3> at = a => new Vector3(x, 0f, a);
+            Vector3 centre = (min + max) * 0.5f;
+            Vector3 size = max - min;
 
-            WallRun(group, minZ, -half, y0, y1, at, true);
-            WallRun(group, half, maxZ, y0, y1, at, true);
-            WallRun(group, -half, half, y0, doorBottom, at, true);
-            float doorTop = doorBottom + doorModule.y;
-            WallRun(group, -half, half, doorTop, y1, at, true);
-
-            GameObject doorGo = PlaceModule(doorPrefab, group, new Vector3(x, doorBottom, 0f), true, Vector3.zero, false);
-            doorGo.name = name.Replace("WallEast_", "");
-            doorGo.isStatic = false; // moving parts must not be static-batched
-
-            // The pack's door leaves have no colliders; give each a box so a
-            // closed door actually blocks the player and held objects.
-            foreach (Transform t in doorGo.GetComponentsInChildren<Transform>(true))
-            {
-                string n = t.name.ToUpperInvariant();
-                if (t != doorGo.transform && (n.EndsWith("_L") || n.EndsWith("_R")) &&
-                    t.GetComponent<MeshFilter>() != null && t.GetComponent<Collider>() == null)
-                    t.gameObject.AddComponent<BoxCollider>(); // auto-fits the leaf mesh
-            }
-
-            SimpleAutoDoor auto = doorGo.GetComponent<SimpleAutoDoor>();
-            if (auto == null)
-                auto = doorGo.AddComponent<SimpleAutoDoor>();
-            auto.motion = SimpleAutoDoor.Motion.Slide;
-            PrefabUtility.RecordPrefabInstancePropertyModifications(auto);
-
-            var levelDoor = doorGo.AddComponent<LevelDoor>();
-            var so = new SerializedObject(levelDoor);
-            so.FindProperty("mode").enumValueIndex = (int)mode;
-            so.FindProperty("player").objectReferenceValue = player;
-            so.FindProperty("button").objectReferenceValue = button;
-            so.ApplyModifiedPropertiesWithoutUndo();
-            return levelDoor;
-        }
-
-        /// <summary>
-        /// Instantiates a prefab (kept as a prefab instance), rotates it so its
-        /// wide horizontal side runs along world X (alongZ = false) or Z, scales
-        /// it to the requested world size (0 on an axis = keep), centres it on
-        /// the anchor in XZ and puts its bottom (or top) at anchor.y.
-        /// </summary>
-        private static GameObject PlaceModule(GameObject prefab, Transform parent, Vector3 anchor, bool alongZ,
-                                              Vector3 worldSize, bool anchorTop)
-        {
-            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-            go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-            go.transform.localScale = Vector3.one;
-            Bounds b = MeasureBounds(go);
-
-            bool wideIsX = b.size.x >= b.size.z;
-            bool yaw90 = wideIsX == alongZ; // rotate when the wide side points the wrong way
-            Quaternion rot = Quaternion.Euler(0f, yaw90 ? 90f : 0f, 0f);
-
-            Vector3 desiredLocal = yaw90 ? new Vector3(worldSize.z, worldSize.y, worldSize.x) : worldSize;
-            Vector3 s = new Vector3(
-                ScaleFor(desiredLocal.x, b.size.x),
-                ScaleFor(desiredLocal.y, b.size.y),
-                ScaleFor(desiredLocal.z, b.size.z));
-
-            float halfHeight = b.extents.y * s.y;
-            Vector3 worldCentre = new Vector3(anchor.x, anchor.y + (anchorTop ? -halfHeight : halfHeight), anchor.z);
-            Vector3 pos = worldCentre - rot * Vector3.Scale(b.center, s);
-
-            go.transform.SetParent(parent, true);
-            go.transform.SetPositionAndRotation(pos, rot);
-            go.transform.localScale = s;
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = centre;
             go.isStatic = true;
-            PrefabUtility.RecordPrefabInstancePropertyModifications(go.transform);
-            ForceCleanMaterials(go);
+
+            Mesh mesh = BakeBoxMesh(centre, size);
+            mesh.name = (parent != null ? parent.name + "_" : "") + name;
+            AddMeshToAsset(mesh);
+
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            go.AddComponent<BoxCollider>().size = size;
             return go;
         }
 
-        /// <summary>Swaps any Metal-style material on a module for its Clean equivalent.</summary>
-        private static void ForceCleanMaterials(GameObject go)
+        private static Mesh BakeBoxMesh(Vector3 centre, Vector3 size)
         {
-            foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
+            Vector3 h = size * 0.5f;
+            // For each face: normal n, and in-plane axes a (right) and b (up) seen from outside (a x b = -n).
+            Vector3[,] faces =
             {
-                Material[] mats = r.sharedMaterials;
-                bool changed = false;
-                for (int i = 0; i < mats.Length; i++)
+                { Vector3.right,   Vector3.forward, Vector3.up },
+                { Vector3.left,    Vector3.back,    Vector3.up },
+                { Vector3.up,      Vector3.right,   Vector3.forward },
+                { Vector3.down,    Vector3.right,   Vector3.back },
+                { Vector3.forward, Vector3.left,    Vector3.up },
+                { Vector3.back,    Vector3.right,   Vector3.up },
+            };
+
+            var verts = new Vector3[24];
+            var normals = new Vector3[24];
+            var uvs = new Vector2[24];
+            var tris = new int[36];
+            float[,] corners = { { -1, -1 }, { -1, 1 }, { 1, 1 }, { 1, -1 } };
+
+            for (int f = 0; f < 6; f++)
+            {
+                Vector3 n = faces[f, 0], a = faces[f, 1], b = faces[f, 2];
+                for (int c = 0; c < 4; c++)
                 {
-                    if (mats[i] == null) continue;
-                    if (mats[i].name == "Metal" && cleanMaterial != null) { mats[i] = cleanMaterial; changed = true; }
-                    else if (mats[i].name == "MetalTransparent" && cleanTransparentMaterial != null) { mats[i] = cleanTransparentMaterial; changed = true; }
+                    Vector3 local = Vector3.Scale(n, h) + Vector3.Scale(a * corners[c, 0], h) + Vector3.Scale(b * corners[c, 1], h);
+                    int i = f * 4 + c;
+                    verts[i] = local;
+                    normals[i] = n;
+                    Vector3 w = centre + local; // world position -> UV in metres
+                    uvs[i] = Mathf.Abs(n.x) > 0.5f ? new Vector2(w.z, w.y)
+                           : Mathf.Abs(n.y) > 0.5f ? new Vector2(w.x, w.z)
+                           : new Vector2(w.x, w.y);
                 }
-                if (changed)
-                {
-                    r.sharedMaterials = mats;
-                    PrefabUtility.RecordPrefabInstancePropertyModifications(r);
-                }
+                int v = f * 4, t = f * 6;
+                tris[t] = v; tris[t + 1] = v + 1; tris[t + 2] = v + 2;
+                tris[t + 3] = v; tris[t + 4] = v + 2; tris[t + 5] = v + 3;
+            }
+
+            var mesh = new Mesh { vertices = verts, normals = normals, uv = uvs, triangles = tris };
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static void BeginMeshAsset()
+        {
+            AssetDatabase.DeleteAsset(MeshAssetPath);
+            meshContainer = null;
+        }
+
+        private static void AddMeshToAsset(Mesh mesh)
+        {
+            if (meshContainer == null)
+            {
+                meshContainer = mesh;
+                AssetDatabase.CreateAsset(mesh, MeshAssetPath);
+            }
+            else
+            {
+                AssetDatabase.AddObjectToAsset(mesh, meshContainer);
             }
         }
 
-        private static float ScaleFor(float desired, float actual) =>
-            desired > 0f && actual > 0.01f ? desired / actual : 1f;
+        // ================================================================ GridBox materials
 
-        private static int Tiles(float length, float module) =>
-            Mathf.Max(1, Mathf.RoundToInt(length / Mathf.Max(0.1f, module)));
-
-        private static Bounds MeasureBounds(GameObject go)
+        /// <summary>
+        /// Generates a 1 m grid tile with GridBox Architect Lite (plain grid, no
+        /// labels or guides), saves it as a PNG and returns a URP Lit material using it.
+        /// </summary>
+        private static Material GridMaterial(string name, Color background, Color lines)
         {
-            Renderer[] renderers = go.GetComponentsInChildren<Renderer>();
-            if (renderers.Length == 0)
-                return new Bounds(go.transform.position, Vector3.one);
-            Bounds b = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++)
-                b.Encapsulate(renderers[i].bounds);
-            return b;
+            var settings = new GridGenerationSettings
+            {
+                resolution = 512,
+                antiAliasing = true,
+                gridPattern = GridPattern.Standard,
+                gridSize = 1,           // one cell per texture tile = 1 m
+                lineThickness = 3f,
+                borderThickness = 3f,   // tile edges -> grid lines when tiled
+                backgroundColor = background,
+                gridLineColor = lines,
+                borderColor = lines,
+                showLabels = false,
+                showCenterCross = false,
+                showUVGuides = false,
+            };
+
+            string texPath = GridFolder + "/T_" + name.Substring(2) + ".png";
+            Texture2D tex = GridboxTextureGenerator.GenerateTexture(settings);
+            File.WriteAllBytes(texPath, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(texPath, ImportAssetOptions.ForceUpdate);
+
+            var importer = (TextureImporter)AssetImporter.GetAtPath(texPath);
+            if (importer != null)
+            {
+                importer.wrapMode = TextureWrapMode.Repeat;
+                importer.mipmapEnabled = true;
+                importer.filterMode = FilterMode.Trilinear;
+                importer.anisoLevel = 8; // keeps floor lines crisp at grazing angles
+                importer.SaveAndReimport();
+            }
+            Texture2D saved = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+
+            string matPath = GridFolder + "/" + name + ".mat";
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+                mat = new Material(shader) { name = name };
+                AssetDatabase.CreateAsset(mat, matPath);
+            }
+            if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", saved);
+            mat.mainTexture = saved;
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.15f);
+            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0f);
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
+
+        // ================================================================ helpers
 
         private static Transform Group(Transform parent, string name)
         {
             var t = new GameObject(name).transform;
-            t.SetParent(parent, false);
+            if (parent != null) t.SetParent(parent, false);
             return t;
         }
 
-        private static bool LoadPrefabs()
+        private static Bounds RendererBounds(GameObject go)
         {
-            floorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FloorPrefabPath);
-            wallPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(WallPrefabPath);
-            ceilingPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CeilingPrefabPath);
-            doorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(DoorPrefabPath);
-            cleanMaterial = AssetDatabase.LoadAssetAtPath<Material>(CleanMaterialPath);
-            cleanTransparentMaterial = AssetDatabase.LoadAssetAtPath<Material>(CleanTransparentMaterialPath);
-            if (floorPrefab == null || wallPrefab == null || ceilingPrefab == null || doorPrefab == null)
-            {
-                Debug.LogError("[LevelBuilder] Modular Sci-Fi Pack prefabs not found under '" + PackPath +
-                               "'. Make sure the pack is imported.");
-                return false;
-            }
-
-            floorModule = HorizontalSize(floorPrefab);
-            ceilingModule = HorizontalSize(ceilingPrefab);
-            Vector3 w = Size(wallPrefab);
-            wallModule = new Vector2(Mathf.Max(w.x, w.z), w.y);
-            Vector3 d = Size(doorPrefab);
-            doorModule = new Vector2(Mathf.Max(d.x, d.z), d.y);
-            return true;
-        }
-
-        private static Vector3 Size(GameObject prefab)
-        {
-            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-            go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-            Vector3 size = MeasureBounds(go).size;
-            Object.DestroyImmediate(go);
-            return size;
-        }
-
-        private static Vector2 HorizontalSize(GameObject prefab)
-        {
-            Vector3 s = Size(prefab);
-            return new Vector2(s.x, s.z);
+            Renderer[] rs = go.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return new Bounds(go.transform.position, Vector3.one);
+            Bounds b = rs[0].bounds;
+            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+            return b;
         }
     }
 }
