@@ -30,10 +30,10 @@ namespace Edgevision.EditorTools
     public static class PrototypeRoomBuilder
     {
         private const string ScenesFolder = "Assets/Scenes";
-        private const string MaterialsFolder = "Assets/Materials";
+        internal const string MaterialsFolder = "Assets/Materials";
         private const string ScenePath = ScenesFolder + "/PrototypeRoom.unity";
         private const string InputActionsPath = "Assets/InputSystem_Actions.inputactions";
-        private const string GrabbableLayerName = "Grabbable";
+        internal const string GrabbableLayerName = "Grabbable";
 
         // Room interior: x in [-12, 12], z in [-6, 6], y in [0, 7].
         private const float RoomLength = 24f;
@@ -157,7 +157,7 @@ namespace Edgevision.EditorTools
             RenderSettings.ambientLight = new Color(0.42f, 0.44f, 0.47f);
         }
 
-        private static void CreatePointLight(string name, Vector3 position)
+        internal static void CreatePointLight(string name, Vector3 position)
         {
             var go = new GameObject(name);
             go.transform.position = position;
@@ -171,7 +171,10 @@ namespace Edgevision.EditorTools
 
         // ---------------------------------------------------------------- player
 
-        private static void BuildPlayer(GameUI gameUI)
+        private static void BuildPlayer(GameUI gameUI) =>
+            BuildPlayer(gameUI, new Vector3(-9f, 0.1f, 0f), Quaternion.LookRotation(Vector3.right));
+
+        internal static GameObject BuildPlayer(GameUI gameUI, Vector3 position, Quaternion rotation)
         {
             InputActionAsset actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
             if (actions == null)
@@ -181,8 +184,8 @@ namespace Edgevision.EditorTools
             var player = new GameObject("Player");
             player.tag = "Player";
             player.layer = 2; // built-in "Ignore Raycast": interaction queries never hit the player
-            player.transform.position = new Vector3(-9f, 0.1f, 0f);
-            player.transform.rotation = Quaternion.LookRotation(Vector3.right); // face the doorway
+            player.transform.position = position;
+            player.transform.rotation = rotation;
 
             var cc = player.AddComponent<CharacterController>();
             cc.height = 1.8f;
@@ -220,6 +223,28 @@ namespace Edgevision.EditorTools
             SetObjectField(grabber, "ui", gameUI);
             SetLayerMaskField(grabber, "grabbableMask", 1 << grabbableLayer);
             SetLayerMaskField(grabber, "obstructionMask", 1 << 0); // Default layer: floor, walls, ledge
+
+            SetObjectField(highlight, "outlineMaterial", GetOutlineMaterial());
+            return player;
+        }
+
+        /// <summary>Material for the white silhouette highlight (Edgevision/Outline shader).</summary>
+        internal static Material GetOutlineMaterial()
+        {
+            const string path = MaterialsFolder + "/M_Outline.mat";
+            Material existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (existing != null)
+                return existing;
+            Shader shader = Shader.Find("Edgevision/Outline");
+            if (shader == null)
+            {
+                Debug.LogError("[PrototypeRoomBuilder] 'Edgevision/Outline' shader not found (Assets/Shaders/Outline.shader).");
+                return null;
+            }
+            EnsureFolder(MaterialsFolder);
+            var mat = new Material(shader) { name = "M_Outline" };
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
         }
 
         // ---------------------------------------------------------------- cubes
@@ -232,7 +257,7 @@ namespace Edgevision.EditorTools
             CreateGrabbableCube("Cube_Large",  new Vector3(-7f, 0.75f,  2.5f), 1.5f, cubeMats[2], layer);
         }
 
-        private static void CreateGrabbableCube(string name, Vector3 position, float size, Material mat, int layer)
+        internal static void CreateGrabbableCube(string name, Vector3 position, float size, Material mat, int layer)
         {
             GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
             cube.name = name;
@@ -277,7 +302,7 @@ namespace Edgevision.EditorTools
 
         // ---------------------------------------------------------------- UI
 
-        private static GameUI BuildUI()
+        internal static GameUI BuildUI()
         {
             var canvasGo = new GameObject("GameUI", typeof(Canvas), typeof(CanvasScaler));
             var canvas = canvasGo.GetComponent<Canvas>();
@@ -375,7 +400,7 @@ namespace Edgevision.EditorTools
 
         // ---------------------------------------------------------------- assets & settings
 
-        private static Material CreateMaterial(string name, Color color)
+        internal static Material CreateMaterial(string name, Color color)
         {
             string path = MaterialsFolder + "/" + name + ".mat";
             Material existing = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -397,14 +422,14 @@ namespace Edgevision.EditorTools
             return mat;
         }
 
-        private static void MakeEmissive(Material mat, Color hdrColor)
+        internal static void MakeEmissive(Material mat, Color hdrColor)
         {
             mat.EnableKeyword("_EMISSION");
             mat.SetColor("_EmissionColor", hdrColor);
             EditorUtility.SetDirty(mat);
         }
 
-        private static void EnsureFolder(string folder)
+        internal static void EnsureFolder(string folder)
         {
             if (!AssetDatabase.IsValidFolder(folder))
             {
@@ -414,7 +439,7 @@ namespace Edgevision.EditorTools
             }
         }
 
-        private static void EnsureGrabbableLayer()
+        internal static void EnsureGrabbableLayer()
         {
             if (LayerMask.NameToLayer(GrabbableLayerName) >= 0)
                 return;
@@ -443,7 +468,7 @@ namespace Edgevision.EditorTools
             Debug.LogError("[PrototypeRoomBuilder] No free layer slot for '" + GrabbableLayerName + "'.");
         }
 
-        private static void AddSceneToBuildSettings(string scenePath)
+        internal static void AddSceneToBuildSettings(string scenePath)
         {
             var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
             if (scenes.Exists(s => s.path == scenePath))
@@ -454,7 +479,7 @@ namespace Edgevision.EditorTools
 
         // ---------------------------------------------------------------- serialized-field wiring helpers
 
-        private static void SetObjectField(Object target, string propertyName, Object value)
+        internal static void SetObjectField(Object target, string propertyName, Object value)
         {
             var so = new SerializedObject(target);
             SerializedProperty prop = so.FindProperty(propertyName);
@@ -467,7 +492,7 @@ namespace Edgevision.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void SetLayerMaskField(Object target, string propertyName, int maskBits)
+        internal static void SetLayerMaskField(Object target, string propertyName, int maskBits)
         {
             var so = new SerializedObject(target);
             SerializedProperty prop = so.FindProperty(propertyName);

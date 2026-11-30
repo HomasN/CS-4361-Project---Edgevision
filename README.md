@@ -21,9 +21,15 @@ You need to be added as a collaborator on the repo first.
 - In Unity Hub: **Add → Add project from disk**, then select the **`Edgevision` folder inside the clone** (the one containing `Assets`, `Packages` and `ProjectSettings`), not the top-level folder.
 - The first open takes a few minutes while Unity builds its `Library` cache and downloads packages. `Library` is ignored by Git, so everyone builds their own.
 
-### 4. Open the test room
-- Open `Assets/Scenes/PrototypeRoom.unity` and press **Play**.
-- If the scene looks wrong or is missing, run **Edgevision > Build Prototype Room** from the menu bar to rebuild it from the script.
+### 4. Open the levels
+- Open `Assets/Scenes/Levels.unity` and press **Play**.
+- If the scene is missing or looks wrong, run **Edgevision > Build Levels** from the menu bar to rebuild it from the script (`Assets/Editor/LevelBuilder.cs`).
+- `Assets/Scenes/PrototypeRoom.unity` is the old greybox test room (**Edgevision > Build Prototype Room**).
+
+### Levels
+1. **Level 1:** the exit door sits on a 2.4 m ledge. Resize a box into a step, climb up, and walk to the door to open it.
+2. **Level 2:** a red button in the middle of the room holds the exit door open only while something is on it. Leave a box on it to get through.
+3. **Level 3:** empty corridor, still to be designed.
 
 ### Controls
 | Input | Action |

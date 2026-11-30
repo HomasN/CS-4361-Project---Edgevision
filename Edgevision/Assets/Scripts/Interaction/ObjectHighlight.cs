@@ -3,24 +3,51 @@ using UnityEngine;
 namespace Edgevision
 {
     /// <summary>
-    /// Tints the currently targeted grabbable object using a MaterialPropertyBlock,
-    /// so no material instances are created at runtime and the tint restores
-    /// cleanly when the target changes. ObjectGrabber drives SetTarget().
+    /// Highlights the grabbable object under the crosshair with a white
+    /// silhouette outline. The object's own colours are left untouched: the
+    /// outline is an extra material (Edgevision/Outline shader) appended to the
+    /// renderer while targeted and removed again afterwards.
+    /// ObjectGrabber drives SetTarget().
     /// </summary>
     public class ObjectHighlight : MonoBehaviour
     {
-        [SerializeField] private Color highlightColor = new Color(1f, 0.85f, 0.3f);
-        [SerializeField, Range(0f, 1f)] private float blend = 0.55f;
+        [Tooltip("Material using the Edgevision/Outline shader. If empty, one is created at runtime.")]
+        [SerializeField] private Material outlineMaterial;
+        [SerializeField] private Color outlineColor = Color.white;
+        [Tooltip("Outline thickness in screen pixels.")]
+        [SerializeField] private float outlineWidth = 4f;
 
-        // URP Lit base color property.
-        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int ColorId = Shader.PropertyToID("_OutlineColor");
+        private static readonly int WidthId = Shader.PropertyToID("_OutlineWidth");
 
+        private Material runtimeMaterial;
         private Renderer current;
-        private MaterialPropertyBlock mpb;
+        private Material[] originalMaterials;
 
-        private void Awake() => mpb = new MaterialPropertyBlock();
+        private void Awake()
+        {
+            if (outlineMaterial != null)
+            {
+                runtimeMaterial = new Material(outlineMaterial);
+            }
+            else
+            {
+                Shader shader = Shader.Find("Edgevision/Outline");
+                if (shader != null)
+                    runtimeMaterial = new Material(shader);
+                else
+                    Debug.LogWarning("[ObjectHighlight] 'Edgevision/Outline' shader not found; no highlight will be drawn.", this);
+            }
 
-        /// <summary>Set the renderer to highlight, or null to clear.</summary>
+            if (runtimeMaterial != null)
+            {
+                runtimeMaterial.name = "Outline (runtime)";
+                runtimeMaterial.SetColor(ColorId, outlineColor);
+                runtimeMaterial.SetFloat(WidthId, outlineWidth);
+            }
+        }
+
+        /// <summary>Set the renderer to outline, or null to clear.</summary>
         public void SetTarget(Renderer renderer)
         {
             if (renderer == current)
@@ -29,26 +56,30 @@ namespace Edgevision
             ClearCurrent();
             current = renderer;
 
-            if (current != null)
+            if (current != null && runtimeMaterial != null)
             {
-                Color baseColor = Color.white;
-                if (current.sharedMaterial != null && current.sharedMaterial.HasProperty(BaseColorId))
-                    baseColor = current.sharedMaterial.GetColor(BaseColorId);
-
-                mpb.SetColor(BaseColorId, Color.Lerp(baseColor, highlightColor, blend));
-                current.SetPropertyBlock(mpb);
+                originalMaterials = current.sharedMaterials;
+                var withOutline = new Material[originalMaterials.Length + 1];
+                originalMaterials.CopyTo(withOutline, 0);
+                withOutline[withOutline.Length - 1] = runtimeMaterial;
+                current.sharedMaterials = withOutline;
             }
         }
 
         private void ClearCurrent()
         {
-            if (current == null)
-                return;
-            mpb.Clear(); // clearing the block restores the material's own color
-            current.SetPropertyBlock(mpb);
+            if (current != null && originalMaterials != null)
+                current.sharedMaterials = originalMaterials;
             current = null;
+            originalMaterials = null;
         }
 
         private void OnDisable() => ClearCurrent();
+
+        private void OnDestroy()
+        {
+            if (runtimeMaterial != null)
+                Destroy(runtimeMaterial);
+        }
     }
 }
