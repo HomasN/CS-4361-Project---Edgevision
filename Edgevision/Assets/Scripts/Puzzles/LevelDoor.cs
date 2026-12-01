@@ -38,6 +38,7 @@ namespace Edgevision
         [SerializeField] private float doorwayClearance = 1.0f;
 
         private Vector3 leftClosed, rightClosed, slideDirLocal;
+        private AudioSource openingAudio;
         private float amount;
         private bool closing; // true from the moment the door starts closing until it is fully shut
 
@@ -45,6 +46,7 @@ namespace Edgevision
 
         private void Awake()
         {
+            openingAudio = GetComponent<AudioSource>();
             if (player == null)
             {
                 GameObject p = GameObject.FindGameObjectWithTag("Player");
@@ -70,8 +72,12 @@ namespace Edgevision
 
             // Once the door starts closing it always finishes closing; it can
             // only open again after it has shut completely.
-            if (!wantOpen && amount > 0f)
+            if (!wantOpen && amount > 0f && !closing)
+            {
                 closing = true;
+                if (openingAudio != null)
+                    openingAudio.Stop();
+            }
             if (closing)
             {
                 wantOpen = false;
@@ -82,6 +88,9 @@ namespace Edgevision
             float target = wantOpen ? 1f : 0f;
             if (!Mathf.Approximately(amount, target))
             {
+                if (wantOpen && amount == 0f && Time.deltaTime > 0f && openingAudio != null && openingAudio.clip != null)
+                    openingAudio.Play();
+
                 amount = Mathf.MoveTowards(amount, target, Time.deltaTime / Mathf.Max(0.05f, openTime));
                 Apply();
             }

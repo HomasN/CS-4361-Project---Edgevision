@@ -43,6 +43,9 @@ namespace Edgevision.EditorTools
         private const string GridFolder = "Assets/Materials/Grid";
         private const string MeshAssetPath = "Assets/Materials/Grid/LevelMeshes.asset";
         private const string BoxPrefabFolder = "Assets/PolyOne/Boxes/Prefabs/";
+        private const string DoorAudioFolder = "Assets/ThirdParty/BigSoundBank/DoorAudio/";
+        private const string LandingClipPath = "Assets/ThirdParty/Kenney/ImpactSounds/footstep_concrete_003.ogg";
+        private const string FootstepFolder = "Assets/ThirdParty/Kenney/RpgAudio/";
         private const string CubeBox = "SM_Boxes_08";    // cube-shaped boxes
         private const string NonCubeBox = "SM_Boxes_09"; // non-cube boxes
 
@@ -96,6 +99,7 @@ namespace Edgevision.EditorTools
             GameUI gameUI = PrototypeRoomBuilder.BuildUI();
             Transform player = PrototypeRoomBuilder.BuildPlayer(gameUI,
                 new Vector3(L1MinX + 1.5f, 0.1f, 0f), Quaternion.LookRotation(Vector3.right)).transform;
+            AddFootsteps(player.gameObject);
 
             BuildLevel1(player, grabbableLayer);
             BuildLevel2(player, grabbableLayer, buttonBaseMat, buttonRedMat);
@@ -264,6 +268,7 @@ namespace Edgevision.EditorTools
             so.FindProperty("slideDistance").floatValue = hd + 0.15f; // slide fully into the wall so open panels are hidden
             so.FindProperty("doorHeight").floatValue = DoorHeight;
             so.ApplyModifiedPropertiesWithoutUndo();
+            AddSpatialAudio(doorGo, DoorAudioFolder + "DoorSlideOpen.wav", 0.32f, 18f);
             return door;
         }
 
@@ -302,7 +307,59 @@ namespace Edgevision.EditorTools
 
             var button = buttonGo.AddComponent<PressureButton>();
             PrototypeRoomBuilder.SetObjectField(button, "plate", plate.transform);
+
+            AddSpatialAudio(buttonGo, DoorAudioFolder + "PressurePlateRelay.wav", 0.25f, 8f);
             return button;
+        }
+
+        private static void AddSpatialAudio(GameObject emitter, string clipPath, float volume, float range)
+        {
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(clipPath);
+            if (clip == null)
+            {
+                Debug.LogWarning("[LevelBuilder] Audio clip is missing: " + clipPath);
+                return;
+            }
+
+            var audio = emitter.AddComponent<AudioSource>();
+            audio.clip = clip;
+            audio.playOnAwake = false;
+            audio.spatialBlend = 1f;
+            audio.rolloffMode = AudioRolloffMode.Linear;
+            audio.maxDistance = range;
+            audio.volume = volume;
+        }
+
+        private static void AddFootsteps(GameObject player)
+        {
+            var clips = new[]
+            {
+                AssetDatabase.LoadAssetAtPath<AudioClip>(FootstepFolder + "footstep01.ogg"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>(FootstepFolder + "footstep04.ogg"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>(FootstepFolder + "footstep07.ogg")
+            };
+
+            if (System.Array.Exists(clips, clip => clip == null))
+            {
+                Debug.LogWarning("[LevelBuilder] Footstep clips are missing.");
+                return;
+            }
+
+            var footsteps = player.AddComponent<PlayerFootsteps>();
+            var audio = player.GetComponent<AudioSource>();
+            audio.playOnAwake = false;
+            audio.spatialBlend = 0f;
+
+            var settings = new SerializedObject(footsteps);
+            var clipList = settings.FindProperty("clips");
+            clipList.arraySize = clips.Length;
+            for (int i = 0; i < clips.Length; i++)
+                clipList.GetArrayElementAtIndex(i).objectReferenceValue = clips[i];
+            var landingClip = AssetDatabase.LoadAssetAtPath<AudioClip>(LandingClipPath);
+            if (landingClip == null)
+                Debug.LogWarning("[LevelBuilder] Landing clip is missing.");
+            settings.FindProperty("landingClip").objectReferenceValue = landingClip;
+            settings.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>
