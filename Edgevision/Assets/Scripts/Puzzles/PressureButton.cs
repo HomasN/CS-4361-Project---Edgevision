@@ -28,11 +28,13 @@ namespace Edgevision
         private Vector3 plateRestPosition;
         private Renderer plateRenderer;
         private MaterialPropertyBlock mpb;
+        private AudioSource pressAudio;
 
         public bool IsPressed { get; private set; }
 
         private void Awake()
         {
+            pressAudio = GetComponent<AudioSource>();
             mpb = new MaterialPropertyBlock();
             if (plate != null)
             {
@@ -64,6 +66,8 @@ namespace Edgevision
             {
                 IsPressed = pressed;
                 UpdateVisual();
+                if (IsPressed && pressAudio != null && pressAudio.clip != null)
+                    pressAudio.Play();
             }
         }
 

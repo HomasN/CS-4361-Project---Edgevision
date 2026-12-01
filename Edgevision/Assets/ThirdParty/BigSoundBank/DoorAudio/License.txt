@@ -1,0 +1,10 @@
+BigSoundBank audio credits
+
+PressurePlateRelay.wav is an excerpt of Electronic switch by Joseph Sardin.
+https://bigsoundbank.com/electronic-switch-s0025.html
+
+DoorSlideOpen.wav is a shortened opening excerpt of Opening/Closing an sliding door by RodolpheKay.
+https://bigsoundbank.com/opening-closing-an-sliding-door-s0336.html
+
+Both original recordings are licensed CC0 1.0.
+https://creativecommons.org/publicdomain/zero/1.0/
