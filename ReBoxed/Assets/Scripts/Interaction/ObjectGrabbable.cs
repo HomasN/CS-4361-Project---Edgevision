@@ -23,6 +23,8 @@ namespace ReBoxed
         [SerializeField] private bool dropWithGravity = true;
         [Tooltip("Scale rigidbody mass with volume so big objects feel heavy.")]
         [SerializeField] private bool scaleMassWithVolume = true;
+        [Tooltip("If the object falls this far below where it spawned (clipped out of the map), it respawns there.")]
+        [SerializeField] private float respawnDepthBelowSpawn = 10f;
 
         public Rigidbody Body { get; private set; }
         public Collider MainCollider { get; private set; }
@@ -39,6 +41,13 @@ namespace ReBoxed
         private int[] originalLayers;
         private float baseMass;
 
+        // Where the level generated the object, restored when it falls out of the map.
+        private Transform spawnParent;
+        private Vector3 spawnLocalPosition;
+        private Quaternion spawnLocalRotation;
+        private Vector3 spawnLocalScale;
+        private float spawnWorldY;
+
         private void Awake()
         {
             Body = GetComponent<Rigidbody>();
@@ -46,6 +55,12 @@ namespace ReBoxed
             MainRenderer = GetComponentInChildren<Renderer>();
             OriginalScale = transform.lossyScale;
             baseMass = Body.mass;
+
+            spawnParent = transform.parent;
+            spawnLocalPosition = transform.localPosition;
+            spawnLocalRotation = transform.localRotation;
+            spawnLocalScale = transform.localScale;
+            spawnWorldY = transform.position.y;
 
             Body.isKinematic = !dropWithGravity;
             Body.useGravity = true;
@@ -58,6 +73,30 @@ namespace ReBoxed
             Rigidbody rb = GetComponent<Rigidbody>();
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+        }
+
+        private void FixedUpdate()
+        {
+            if (!IsHeld && transform.position.y < spawnWorldY - respawnDepthBelowSpawn)
+                Respawn();
+        }
+
+        /// <summary>Put the object back where, and at the size, it was generated.</summary>
+        public void Respawn()
+        {
+            if (!Body.isKinematic)
+            {
+                Body.linearVelocity = Vector3.zero;
+                Body.angularVelocity = Vector3.zero;
+            }
+            transform.SetParent(spawnParent, false);
+            transform.localPosition = spawnLocalPosition;
+            transform.localRotation = spawnLocalRotation;
+            transform.localScale = spawnLocalScale;
+            Body.position = transform.position;
+            Body.rotation = transform.rotation;
+            Body.mass = baseMass;
+            Physics.SyncTransforms();
         }
 
         public void OnGrabbed()

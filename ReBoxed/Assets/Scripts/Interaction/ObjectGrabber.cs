@@ -61,7 +61,12 @@ namespace ReBoxed
         [Tooltip("Seconds for the object to slide onto the crosshair after pickup.")]
         [SerializeField] private float centerTime = 0.12f;
 
+        [Header("Rotation")]
+        [Tooltip("Degrees of yaw per unit of horizontal mouse delta while right click is held.")]
+        [SerializeField] private float rotateSensitivity = 0.3f;
+
         private InputAction attackAction;
+        private InputAction lookAction;
 
         private ObjectGrabbable currentTarget;
         private ObjectGrabbable held;
@@ -77,6 +82,10 @@ namespace ReBoxed
         private bool wasCursorLocked;
 
         public bool IsHolding => held != null;
+
+        /// <summary>True while right click is held with an object in hand: mouse X spins the object and the camera stops turning.</summary>
+        public bool IsRotating => held != null && Cursor.lockState == CursorLockMode.Locked &&
+                                  Mouse.current != null && Mouse.current.rightButton.isPressed;
 
         // Doorway barriers (DoorBarrier layer) stop boxes, not the player: they
         // block placement so a held box can't be pushed into the next room.
@@ -106,6 +115,7 @@ namespace ReBoxed
             }
 
             attackAction = inputActions.FindAction("Player/Attack");
+            lookAction = inputActions.FindAction("Player/Look");
             if (attackAction == null)
                 Debug.LogError("[ObjectGrabber] 'Player/Attack' action not found in the input actions asset.", this);
         }
@@ -141,6 +151,12 @@ namespace ReBoxed
             else if (!canInteract || GrabPressedThisFrame())
             {
                 Release();
+            }
+            else if (IsRotating)
+            {
+                // Spin about the world vertical axis only.
+                float dx = lookAction != null ? lookAction.ReadValue<Vector2>().x : Mouse.current.delta.ReadValue().x;
+                yawRelativeRotation = Quaternion.Euler(0f, dx * rotateSensitivity, 0f) * yawRelativeRotation;
             }
         }
 

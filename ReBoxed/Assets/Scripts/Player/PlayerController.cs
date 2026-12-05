@@ -33,6 +33,9 @@ namespace ReBoxed
         [SerializeField] private float mouseSensitivity = 0.1f;
         [SerializeField] private float pitchLimit = 85f;
 
+        [Tooltip("Grabber whose right-click rotation freezes the camera. Found automatically if empty.")]
+        [SerializeField] private ObjectGrabber grabber;
+
         private CharacterController controller;
         private InputAction moveAction;
         private InputAction lookAction;
@@ -44,6 +47,8 @@ namespace ReBoxed
         private void Awake()
         {
             controller = GetComponent<CharacterController>();
+            if (grabber == null)
+                grabber = GetComponentInChildren<ObjectGrabber>();
 
             if (cameraTransform == null && Camera.main != null)
                 cameraTransform = Camera.main.transform;
@@ -108,6 +113,8 @@ namespace ReBoxed
         {
             if (Cursor.lockState != CursorLockMode.Locked || lookAction == null || cameraTransform == null)
                 return;
+            if (grabber != null && grabber.IsRotating)
+                return; // mouse is spinning the held object instead
 
             Vector2 delta = lookAction.ReadValue<Vector2>();
 
