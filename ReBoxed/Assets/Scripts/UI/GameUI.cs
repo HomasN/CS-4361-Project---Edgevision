@@ -1,4 +1,8 @@
+using System;
+using System.Collections;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -16,6 +20,13 @@ namespace ReBoxed
         [SerializeField] private Graphic crosshair;
         [SerializeField] private Text promptText;
         [SerializeField] private GameObject completionRoot;
+        [Tooltip("Full-screen black panel used for the fall transition.")]
+        [SerializeField] private RectTransform fadeOverlay;
+
+        [Header("Fall transition")]
+        [SerializeField] private float wipeDownTime = 0.9f;
+        [SerializeField] private float holdBlackTime = 0.35f;
+        [SerializeField] private float revealTime = 0.7f;
 
         [Header("Crosshair")]
         [SerializeField] private Color idleColor = new Color(1f, 1f, 1f, 0.8f);
@@ -40,6 +51,9 @@ namespace ReBoxed
             MenuOpen = false;
             if (completionRoot != null)
                 completionRoot.SetActive(false);
+            if (fadeOverlay != null)
+                fadeOverlay.gameObject.SetActive(false);
+            EnsureEventSystem();
             Refresh();
         }
 
@@ -68,6 +82,61 @@ namespace ReBoxed
             MenuOpen = true;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+        }
+
+        /// <summary>
+        /// Black screen sweeps down from the top (falling into the dark), calls
+        /// atBlack while the screen is fully black, then slides away downward.
+        /// Run it with StartCoroutine or yield return it from a coroutine.
+        /// </summary>
+        public IEnumerator FallTransition(Action atBlack)
+        {
+            if (fadeOverlay == null)
+            {
+                atBlack?.Invoke();
+                yield break;
+            }
+
+            fadeOverlay.SetAsLastSibling();
+            fadeOverlay.gameObject.SetActive(true);
+            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / wipeDownTime)
+            {
+                SetFade(1f - Mathf.SmoothStep(0f, 1f, t), 1f); // bottom edge moves down
+                yield return null;
+            }
+            SetFade(0f, 1f);
+            yield return new WaitForSecondsRealtime(holdBlackTime);
+
+            atBlack?.Invoke();
+            yield return new WaitForSecondsRealtime(0.15f);
+
+            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / revealTime)
+            {
+                SetFade(0f, 1f - Mathf.SmoothStep(0f, 1f, t)); // top edge moves down
+                yield return null;
+            }
+            fadeOverlay.gameObject.SetActive(false);
+        }
+
+        private void SetFade(float bottom, float top)
+        {
+            fadeOverlay.anchorMin = new Vector2(0f, bottom);
+            fadeOverlay.anchorMax = new Vector2(1f, top);
+            fadeOverlay.offsetMin = Vector2.zero;
+            fadeOverlay.offsetMax = Vector2.zero;
+        }
+
+        /// <summary>UI clicks need an EventSystem with an input module that has actions.</summary>
+        private static void EnsureEventSystem()
+        {
+            EventSystem es = EventSystem.current != null ? EventSystem.current : FindFirstObjectByType<EventSystem>();
+            if (es == null)
+                es = new GameObject("EventSystem", typeof(EventSystem)).GetComponent<EventSystem>();
+            var module = es.GetComponent<InputSystemUIInputModule>();
+            if (module == null)
+                module = es.gameObject.AddComponent<InputSystemUIInputModule>();
+            if (module.actionsAsset == null)
+                module.AssignDefaultActions();
         }
 
         /// <summary>Restart button: reload the scene from the beginning.</summary>

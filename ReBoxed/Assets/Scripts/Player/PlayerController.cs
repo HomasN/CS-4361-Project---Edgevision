@@ -42,6 +42,9 @@ namespace ReBoxed
         private InputAction jumpAction;
 
         private float pitch;
+
+        /// <summary>The collider the player last stood on.</summary>
+        public Collider GroundCollider { get; private set; }
         private float verticalVelocity;
 
         private void Awake()
@@ -92,11 +95,19 @@ namespace ReBoxed
 
         private void HandleCursor()
         {
+            // The win screen needs a free cursor for its Restart button.
+            if (GameUI.MenuOpen)
+            {
+                if (Cursor.lockState != CursorLockMode.None || !Cursor.visible)
+                    SetCursorLocked(false);
+                return;
+            }
+
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 SetCursorLocked(false);
             }
-            else if (Cursor.lockState != CursorLockMode.Locked && !GameUI.MenuOpen &&
+            else if (Cursor.lockState != CursorLockMode.Locked &&
                      Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
             {
                 SetCursorLocked(true);
@@ -145,6 +156,12 @@ namespace ReBoxed
 
             Vector3 velocity = planar * walkSpeed + Vector3.up * verticalVelocity;
             controller.Move(velocity * Time.deltaTime);
+        }
+
+        private void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            if (hit.normal.y > 0.7f)
+                GroundCollider = hit.collider;
         }
 
         /// <summary>Instantly move the player (e.g. after falling into a chasm), facing the given yaw.</summary>

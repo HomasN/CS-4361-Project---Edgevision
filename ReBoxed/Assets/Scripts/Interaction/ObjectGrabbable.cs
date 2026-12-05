@@ -99,6 +99,17 @@ namespace ReBoxed
             Physics.SyncTransforms();
         }
 
+        /// <summary>Respawn (original size and rotation), then sit the object on top of floorPoint.</summary>
+        public void RespawnAt(Vector3 floorPoint)
+        {
+            Respawn();
+            Bounds b = MainCollider.bounds;
+            Vector3 bottom = new Vector3(b.center.x, b.min.y, b.center.z);
+            transform.position += floorPoint + Vector3.up * 0.3f - bottom;
+            Body.position = transform.position;
+            Physics.SyncTransforms();
+        }
+
         public void OnGrabbed()
         {
             IsHeld = true;

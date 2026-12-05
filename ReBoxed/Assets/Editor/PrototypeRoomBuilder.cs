@@ -307,7 +307,8 @@ namespace ReBoxed.EditorTools
 
         internal static GameUI BuildUI()
         {
-            var canvasGo = new GameObject("GameUI", typeof(Canvas), typeof(CanvasScaler));
+            // GraphicRaycaster: without it the Restart button never receives clicks.
+            var canvasGo = new GameObject("GameUI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = canvasGo.GetComponent<CanvasScaler>();
@@ -372,6 +373,14 @@ namespace ReBoxed.EditorTools
 
             completeRt.gameObject.SetActive(false);
 
+            // Black panel for the fall transition (drawn over everything, hidden until used).
+            RectTransform fadeRt = CreateUIElement("FadeOverlay", canvasGo.transform,
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var fadeImg = fadeRt.gameObject.AddComponent<Image>();
+            fadeImg.color = Color.black;
+            fadeImg.raycastTarget = false;
+            fadeRt.gameObject.SetActive(false);
+
             // Needed for the Restart button to receive clicks.
             if (Object.FindFirstObjectByType<EventSystem>() == null)
             {
@@ -384,6 +393,7 @@ namespace ReBoxed.EditorTools
             SetObjectField(gameUI, "crosshair", crossImg);
             SetObjectField(gameUI, "promptText", promptText);
             SetObjectField(gameUI, "completionRoot", completeRt.gameObject);
+            SetObjectField(gameUI, "fadeOverlay", fadeRt);
             return gameUI;
         }
 
