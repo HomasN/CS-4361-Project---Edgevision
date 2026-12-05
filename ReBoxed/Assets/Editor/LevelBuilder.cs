@@ -1,4 +1,5 @@
 using System.IO;
+using System.Collections.Generic;
 using GridboxGeneratorLite;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -14,15 +15,15 @@ namespace ReBoxed.EditorTools
     /// LOOK
     ///   Grid textures are generated with GridBox Architect Lite (1 m cells):
     ///   walls + ceiling white with black lines, floors dark gray with
-    ///   white lines, ledges blueprint blue with white lines. Every surface is a box
+    ///   white lines. Every surface is a box
     ///   mesh whose UVs are baked in WORLD metres, so the grid is always 1 m
     ///   and lines up across neighbouring surfaces. Grabbable objects are
     ///   PolyOne boxes (SM_Boxes_08 cubes, SM_Boxes_09 non-cubes). Doors are two orange sliding panels.
     ///
-    /// LEVEL 1  (x -2..12, floor y 0)
-    ///   14 x 14 m square room (ledge included). A 2.4 m ledge runs along the east wall with the
-    ///   exit door on top of it: resize a box into a ~1.2 m step, climb up and
-    ///   walk to the door to open it.
+    /// LEVEL 1  (x -2..12, floor y -4.8)
+    ///   14 x 14 m square pit. The exit door sits 7.2 m up the east wall (sill at
+    ///   y 2.4, level with Level 2) with an orange arrow below it pointing up:
+    ///   resize a box into a big step, climb up and walk to the door to open it.
     ///
     /// LEVEL 2  (floor y 2.4)
     ///   A red square button in the middle of the room holds the exit door
@@ -53,12 +54,12 @@ namespace ReBoxed.EditorTools
         private const float T = 0.5f;            // wall / slab thickness
         private const float HalfWidth = 7f;      // rooms span z -7..7
         private const float CeilingY = 7f;
-        private const float LedgeHeight = 2.4f;  // jump apex is 1.5 m -> needs a resized box as a step
-        private const float LedgeDepth = 4f;
+        private const float LedgeHeight = 2.4f;  // door sill / upper floor height (Level 2 onward)
+        private const float L1FloorY = LedgeHeight - 3f * LedgeHeight; // level 1 pit: door sill 3x higher above its floor
         private const float DoorWidth = 2f;
         private const float DoorHeight = 2.6f;
 
-        private const float L1MaxX = 12f, L1MinX = L1MaxX - 2f * HalfWidth; // level 1 interior: 14 x 14 m square incl. ledge
+        private const float L1MaxX = 12f, L1MinX = L1MaxX - 2f * HalfWidth; // level 1 interior: 14 x 14 m square
         private const float L2MinX = L1MaxX + T, L2MaxX = L2MinX + 13f; // level 2 interior
         private const float L3MinX = L2MaxX + T, L3MaxX = L3MinX + 18f; // level 3 interior: 18 x 8 m
         private const float L3HalfWidth = 4f;
@@ -67,7 +68,7 @@ namespace ReBoxed.EditorTools
         private const string BarrierLayerName = "DoorBarrier";
         private static int barrierLayer;
 
-        private static Material wallMat, floorMat, ledgeMat, doorMat, lightPanelMat;
+        private static Material wallMat, floorMat, doorMat, lightPanelMat;
         private static Mesh meshContainer; // main asset that baked meshes are added to
 
         [MenuItem("ReBoxed/Build Levels")]
@@ -86,7 +87,6 @@ namespace ReBoxed.EditorTools
 
             wallMat = GridMaterial("M_Grid_Wall", new Color(0.97f, 0.97f, 0.97f), new Color(0.05f, 0.05f, 0.05f));  // white with black grid
             floorMat = GridMaterial("M_Grid_Floor", new Color(0.22f, 0.22f, 0.23f), new Color(0.95f, 0.95f, 0.95f)); // dark gray with white grid
-            ledgeMat = GridMaterial("M_Grid_Ledge", new Color(0.13f, 0.33f, 0.62f), new Color(0.95f, 0.97f, 1f));    // blueprint: blue with white grid
             doorMat = PrototypeRoomBuilder.CreateMaterial("M_DoorOrange", new Color(1f, 0.5f, 0.1f));
             lightPanelMat = PrototypeRoomBuilder.CreateMaterial("M_LightPanel", Color.white);
             PrototypeRoomBuilder.MakeEmissive(lightPanelMat, new Color(3f, 3f, 2.85f));
@@ -98,7 +98,7 @@ namespace ReBoxed.EditorTools
 
             GameUI gameUI = PrototypeRoomBuilder.BuildUI();
             Transform player = PrototypeRoomBuilder.BuildPlayer(gameUI,
-                new Vector3(L1MinX + 1.5f, 0.1f, 0f), Quaternion.LookRotation(Vector3.right)).transform;
+                new Vector3(L1MinX + 1.5f, L1FloorY + 0.1f, 0f), Quaternion.LookRotation(Vector3.right)).transform;
             AddFootsteps(player.gameObject);
 
             BuildLevel1(player, grabbableLayer);
@@ -122,24 +122,26 @@ namespace ReBoxed.EditorTools
         {
             Transform root = Group(null, "Level1");
             float minX = L1MinX - T, maxX = L1MaxX + T; // include wall thickness for slabs
+            float y = L1FloorY;
 
-            Box(root, "Floor", new Vector3(minX, -T, -HalfWidth - T), new Vector3(maxX, 0f, HalfWidth + T), floorMat);
+            Box(root, "Floor", new Vector3(minX, y - T, -HalfWidth - T), new Vector3(maxX, y, HalfWidth + T), floorMat);
             Box(root, "Ceiling", new Vector3(minX, CeilingY, -HalfWidth - T), new Vector3(maxX, CeilingY + T, HalfWidth + T), wallMat);
-            Box(root, "WallNorth", new Vector3(minX, 0f, HalfWidth), new Vector3(maxX, CeilingY, HalfWidth + T), wallMat);
-            Box(root, "WallSouth", new Vector3(minX, 0f, -HalfWidth - T), new Vector3(maxX, CeilingY, -HalfWidth), wallMat);
-            Box(root, "WallWest", new Vector3(minX, 0f, -HalfWidth), new Vector3(L1MinX, CeilingY, HalfWidth), wallMat);
+            Box(root, "WallNorth", new Vector3(minX, y, HalfWidth), new Vector3(maxX, CeilingY, HalfWidth + T), wallMat);
+            Box(root, "WallSouth", new Vector3(minX, y, -HalfWidth - T), new Vector3(maxX, CeilingY, -HalfWidth), wallMat);
+            Box(root, "WallWest", new Vector3(minX, y, -HalfWidth), new Vector3(L1MinX, CeilingY, HalfWidth), wallMat);
 
-            Box(root, "Ledge", new Vector3(L1MaxX - LedgeDepth, 0f, -HalfWidth), new Vector3(L1MaxX, LedgeHeight, HalfWidth), ledgeMat);
-
-            // East wall (shared with Level 2) with the exit door up on the ledge.
-            WallWithDoor(root, "WallEast", true, L1MaxX, L1MaxX + T, -HalfWidth, HalfWidth, 0f, CeilingY,
+            // East wall (shared with Level 2) with the exit door high above the pit floor.
+            WallWithDoor(root, "WallEast", true, L1MaxX, L1MaxX + T, -HalfWidth, HalfWidth, y, CeilingY,
                          0f, LedgeHeight, LevelDoor.OpenMode.Proximity, player, null);
+
+            // Orange arrow on the wall below the door, pointing up at it.
+            WallArrowUp(root, "DoorArrow", L1MaxX, 0f, LedgeHeight - 3.6f, LedgeHeight - 0.5f, 1.4f, 0.5f);
 
             // Starting boxes (0.5 / 1.0 / 1.5 m): one must be resized to ~1.2 m as a step.
             // Positions / yaw taken from the hand-tuned layout in Levels.unity.
-            GrabbableBox(NonCubeBox, "Box_Long", root, new Vector3(4.10f, 0f, -1.79f), -47.716f, 1.0f, grabbableLayer);
-            GrabbableBox(CubeBox, "Box_Medium", root, new Vector3(5.28f, 0f, -4.46f), 13.995f, 1.0f, grabbableLayer);
-            GrabbableBox(CubeBox, "Box_Large", root, new Vector3(3.00f, 0f, 3.00f), 28.227f, 1.5f, grabbableLayer);
+            GrabbableBox(NonCubeBox, "Box_Long", root, new Vector3(4.10f, y, -1.79f), -47.716f, 1.0f, grabbableLayer);
+            GrabbableBox(CubeBox, "Box_Medium", root, new Vector3(5.28f, y, -4.46f), 13.995f, 1.0f, grabbableLayer);
+            GrabbableBox(CubeBox, "Box_Large", root, new Vector3(3.00f, y, 3.00f), 28.227f, 1.5f, grabbableLayer);
         }
 
         private static void BuildLevel2(Transform player, int grabbableLayer, Material buttonBaseMat, Material buttonRedMat)
@@ -270,6 +272,47 @@ namespace ReBoxed.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
             AddSpatialAudio(doorGo, DoorAudioFolder + "DoorSlideOpen.wav", 0.32f, 18f);
             return door;
+        }
+
+        /// <summary>
+        /// Flat orange arrow pointing up, laid on the west face (x = wallX) of a
+        /// wall running along Z. Spans bottomY..tipY, centred at centreZ.
+        /// Decoration only: no collider.
+        /// </summary>
+        private static void WallArrowUp(Transform parent, string name, float wallX, float centreZ,
+                                        float bottomY, float tipY, float headWidth, float shaftWidth)
+        {
+            const float inset = 0.01f; // just in front of the wall to avoid z-fighting
+            float x = wallX - inset;
+            float headBaseY = tipY - headWidth * 0.75f;
+            float hs = shaftWidth / 2f, hh = headWidth / 2f;
+
+            var verts = new[]
+            {
+                new Vector3(x, bottomY, centreZ - hs), new Vector3(x, bottomY, centreZ + hs),
+                new Vector3(x, headBaseY, centreZ + hs), new Vector3(x, headBaseY, centreZ - hs), // shaft
+                new Vector3(x, headBaseY, centreZ - hh), new Vector3(x, headBaseY, centreZ + hh),
+                new Vector3(x, tipY, centreZ),                                                       // head
+            };
+            var tris = new List<int> { 0, 1, 2, 0, 2, 3, 4, 5, 6 };
+            // Make every triangle face -X (into the room).
+            for (int i = 0; i < tris.Count; i += 3)
+            {
+                Vector3 n = Vector3.Cross(verts[tris[i + 1]] - verts[tris[i]], verts[tris[i + 2]] - verts[tris[i]]);
+                if (Vector3.Dot(n, Vector3.left) < 0f) { int tmp = tris[i + 1]; tris[i + 1] = tris[i + 2]; tris[i + 2] = tmp; }
+            }
+
+            var normals = new Vector3[verts.Length];
+            for (int i = 0; i < normals.Length; i++) normals[i] = Vector3.left;
+            var mesh = new Mesh { name = parent.name + "_" + name, vertices = verts, normals = normals, triangles = tris.ToArray() };
+            mesh.RecalculateBounds();
+            AddMeshToAsset(mesh);
+
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.isStatic = true;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = doorMat;
         }
 
         private static Transform Panel(Transform parent, string name, Vector3 localPos, Vector3 size)
@@ -466,8 +509,8 @@ namespace ReBoxed.EditorTools
         {
             Transform lights = Group(null, "Lights");
             Vector2 big = new Vector2(2f, 1f), small = new Vector2(1.5f, 0.75f);
-            CeilingLight(lights, "L1_Light_A", new Vector3(L1MinX + 4f, CeilingY, 0f), big, 16f);
-            CeilingLight(lights, "L1_Light_B", new Vector3(L1MaxX - 3f, CeilingY, 0f), big, 16f);
+            CeilingLight(lights, "L1_Light_A", new Vector3(L1MinX + 4f, CeilingY, 0f), big, 22f); // taller pit room
+            CeilingLight(lights, "L1_Light_B", new Vector3(L1MaxX - 3f, CeilingY, 0f), big, 22f);
             CeilingLight(lights, "L2_Light", new Vector3((L2MinX + L2MaxX) / 2f, CeilingY, 0f), big, 16f);
             CeilingLight(lights, "L3_Light_A", new Vector3(L3MinX + 5f, CeilingY, 0f), big, 14f);
             CeilingLight(lights, "L3_Light_B", new Vector3(L3MinX + 13f, CeilingY, 0f), big, 14f, castShadows: false);
