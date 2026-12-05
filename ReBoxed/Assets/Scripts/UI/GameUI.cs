@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace ReBoxed
@@ -26,13 +27,17 @@ namespace ReBoxed
         [TextArea]
         [SerializeField] private string targetPrompt = "LMB: grab";
         [TextArea]
-        [SerializeField] private string holdingPrompt = "Aim at a surface: the object moves there and resizes · LMB: let go";
+        [SerializeField] private string holdingPrompt = "Aim at a surface: the object moves there and resizes\nRMB + mouse: turn · Scroll: tilt · LMB: let go";
 
         private bool targeting;
         private bool holding;
 
+        /// <summary>True while the win screen is up: the cursor stays free so the Restart button can be clicked.</summary>
+        public static bool MenuOpen { get; private set; }
+
         private void Awake()
         {
+            MenuOpen = false;
             if (completionRoot != null)
                 completionRoot.SetActive(false);
             Refresh();
@@ -57,6 +62,23 @@ namespace ReBoxed
                 completionRoot.SetActive(true);
             if (promptText != null)
                 promptText.gameObject.SetActive(false);
+            if (crosshair != null)
+                crosshair.gameObject.SetActive(false);
+
+            MenuOpen = true;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+
+        /// <summary>Restart button: reload the scene from the beginning.</summary>
+        public void Restart()
+        {
+            MenuOpen = false;
+            Scene scene = SceneManager.GetActiveScene();
+            if (scene.buildIndex >= 0)
+                SceneManager.LoadScene(scene.buildIndex);
+            else
+                SceneManager.LoadScene(scene.name);
         }
 
         private void Refresh()

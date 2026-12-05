@@ -96,7 +96,7 @@ namespace ReBoxed
             {
                 SetCursorLocked(false);
             }
-            else if (Cursor.lockState != CursorLockMode.Locked &&
+            else if (Cursor.lockState != CursorLockMode.Locked && !GameUI.MenuOpen &&
                      Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
             {
                 SetCursorLocked(true);
@@ -145,6 +145,19 @@ namespace ReBoxed
 
             Vector3 velocity = planar * walkSpeed + Vector3.up * verticalVelocity;
             controller.Move(velocity * Time.deltaTime);
+        }
+
+        /// <summary>Instantly move the player (e.g. after falling into a chasm), facing the given yaw.</summary>
+        public void Teleport(Vector3 position, float yaw)
+        {
+            controller.enabled = false;
+            transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            controller.enabled = true;
+            verticalVelocity = 0f;
+            pitch = 0f;
+            if (cameraTransform != null)
+                cameraTransform.localRotation = Quaternion.identity;
+            Physics.SyncTransforms();
         }
     }
 }

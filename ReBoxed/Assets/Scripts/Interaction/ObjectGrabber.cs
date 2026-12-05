@@ -64,6 +64,8 @@ namespace ReBoxed
         [Header("Rotation")]
         [Tooltip("Degrees of yaw per unit of horizontal mouse delta while right click is held.")]
         [SerializeField] private float rotateSensitivity = 0.3f;
+        [Tooltip("Degrees the held object tilts (about the player's right axis) per scroll-wheel notch.")]
+        [SerializeField] private float tiltStep = 15f;
 
         private InputAction attackAction;
         private InputAction lookAction;
@@ -152,11 +154,19 @@ namespace ReBoxed
             {
                 Release();
             }
-            else if (IsRotating)
+            else
             {
-                // Spin about the world vertical axis only.
-                float dx = lookAction != null ? lookAction.ReadValue<Vector2>().x : Mouse.current.delta.ReadValue().x;
-                yawRelativeRotation = Quaternion.Euler(0f, dx * rotateSensitivity, 0f) * yawRelativeRotation;
+                if (IsRotating)
+                {
+                    // Spin about the world vertical axis only.
+                    float dx = lookAction != null ? lookAction.ReadValue<Vector2>().x : Mouse.current.delta.ReadValue().x;
+                    yawRelativeRotation = Quaternion.Euler(0f, dx * rotateSensitivity, 0f) * yawRelativeRotation;
+                }
+
+                // Scroll wheel tilts the object forward / back (e.g. to lay a plank as a ramp).
+                float scroll = Mouse.current != null ? Mouse.current.scroll.ReadValue().y : 0f;
+                if (Mathf.Abs(scroll) > 0.01f)
+                    yawRelativeRotation = Quaternion.AngleAxis(Mathf.Sign(scroll) * tiltStep, Vector3.right) * yawRelativeRotation;
             }
         }
 

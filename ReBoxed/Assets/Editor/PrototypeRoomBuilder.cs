@@ -1,8 +1,11 @@
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using UnityEditor.Events;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -337,24 +340,47 @@ namespace ReBoxed.EditorTools
             RectTransform completeRt = CreateUIElement("CompletionPanel", canvasGo.transform,
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var completeImg = completeRt.gameObject.AddComponent<Image>();
-            completeImg.color = new Color(0f, 0f, 0f, 0.65f);
+            completeImg.color = new Color(0f, 0f, 0f, 0.35f); // light dim: the celebration stays visible
             completeImg.raycastTarget = false;
 
             RectTransform completeTextRt = CreateUIElement("CompletionText", completeRt,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1200f, 200f));
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 80f), new Vector2(1200f, 200f));
             var completeText = completeTextRt.gameObject.AddComponent<Text>();
             completeText.font = font;
-            completeText.text = "ROOM COMPLETE!\n<size=24>You solved the forced-perspective puzzle.</size>";
+            completeText.text = "YOU WIN!\n<size=26>Thanks for playing ReBoxed.</size>";
             completeText.supportRichText = true;
-            completeText.fontSize = 56;
+            completeText.fontSize = 72;
             completeText.alignment = TextAnchor.MiddleCenter;
             completeText.color = new Color(0.45f, 1f, 0.55f);
             completeText.raycastTarget = false;
             completeTextRt.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.9f);
 
+            // Restart button under the message.
+            RectTransform restartRt = CreateUIElement("RestartButton", completeRt,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -90f), new Vector2(320f, 80f));
+            var restartImg = restartRt.gameObject.AddComponent<Image>();
+            restartImg.color = new Color(1f, 0.5f, 0.1f); // door orange
+            var restartButton = restartRt.gameObject.AddComponent<Button>();
+            RectTransform restartTextRt = CreateUIElement("Label", restartRt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var restartText = restartTextRt.gameObject.AddComponent<Text>();
+            restartText.font = font;
+            restartText.text = "Restart";
+            restartText.fontSize = 36;
+            restartText.alignment = TextAnchor.MiddleCenter;
+            restartText.color = Color.white;
+            restartText.raycastTarget = false;
+
             completeRt.gameObject.SetActive(false);
 
+            // Needed for the Restart button to receive clicks.
+            if (Object.FindFirstObjectByType<EventSystem>() == null)
+            {
+                var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+                es.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
+            }
+
             var gameUI = canvasGo.AddComponent<GameUI>();
+            UnityEventTools.AddPersistentListener(restartButton.onClick, gameUI.Restart);
             SetObjectField(gameUI, "crosshair", crossImg);
             SetObjectField(gameUI, "promptText", promptText);
             SetObjectField(gameUI, "completionRoot", completeRt.gameObject);

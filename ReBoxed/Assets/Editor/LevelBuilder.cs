@@ -15,7 +15,7 @@ namespace ReBoxed.EditorTools
     /// LOOK
     ///   Grid textures are generated with GridBox Architect Lite (1 m cells):
     ///   walls + ceiling white with black lines, floors dark gray with
-    ///   white lines. Every surface is a box
+    ///   white lines, ledges blueprint blue with white lines. Every surface is a box
     ///   mesh whose UVs are baked in WORLD metres, so the grid is always 1 m
     ///   and lines up across neighbouring surfaces. Grabbable objects are
     ///   PolyOne boxes (SM_Boxes_08 cubes, SM_Boxes_09 non-cubes). Doors are two orange sliding panels.
@@ -43,7 +43,15 @@ namespace ReBoxed.EditorTools
     ///   opens while BOTH buttons are pressed: weigh them down with two boxes and
     ///   grow the third into a step to climb up to the door.
     ///
-    /// After Level 5: empty placeholder corridor running south.
+    /// LEVEL 6  (grand finale, 11 x 26 m, south of Level 5, ceiling y 14)
+    ///   1. A deep chasm splits the room: stretch the wide plank across it as a bridge.
+    ///   2. Tilt the plank (scroll wheel) into a ramp up the 2.2 m blue ledge.
+    ///   3. A second chasm: lay the plank across it so its ends rest on BOTH red
+    ///      buttons (one each side). That opens the exit door 3 m up the far wall.
+    ///   4. Put the last box on the bridge / shelf, grow it into a step, climb out.
+    ///   Falling into a chasm restarts the level (player + boxes back to the start).
+    ///
+    /// WIN ROOM: walking in shows "YOU WIN!" with a Restart button. Fireworks, sparkles and a cake.
     ///
     /// Every doorway has an invisible barrier that stops boxes but not the
     /// player, so boxes can't be carried between rooms.
@@ -81,11 +89,22 @@ namespace ReBoxed.EditorTools
         private const float L5MaxZ = L4MinZ - T, L5MinZ = L5MaxZ - 12f;  // level 5 interior: 11 x 12 m (same x as level 4)
         private const float L5FloorY = LedgeHeight - 4.8f;                // exit door 4.8 m above the pit floor
         private const float L5ExitX = 38.5f;
-        private const float CorridorLength = 8f, CorridorHalfWidth = 2f, CorridorHeight = 3f;
+        // Level 6 (same x as levels 4/5), listed north to south.
+        private const float L6MaxZ = L5MinZ - T;                         // entrance (Level 5's exit)
+        private const float L6Gap1N = L6MaxZ - 6f, L6Gap1S = L6Gap1N - 4f; // chasm 1: 4 m
+        private const float L6LedgeN = L6Gap1S - 4.5f;                     // floor between chasm 1 and the ledge
+        private const float L6Gap2N = L6LedgeN - 6f, L6Gap2S = L6Gap2N - 3f; // ledge top, then chasm 2: 3 m
+        private const float L6MinZ = L6Gap2S - 2.5f;                       // shelf with the second button
+        private const float L6LedgeTop = LedgeHeight + 2.2f;               // too high to jump onto
+        private const float L6ExitY = L6LedgeTop + 3f;                     // exit door sill, 3 m above the shelf
+        private const float L6ChasmBottom = LedgeHeight - 14f;             // deeper than the box respawn depth
+        private const float L6CeilingY = 14f;
+        private const float L6ExitX = 38.5f;
+        private const float WinRoomDepth = 10f;
         private const string BarrierLayerName = "DoorBarrier";
         private static int barrierLayer;
 
-        private static Material wallMat, floorMat, doorMat, lightPanelMat;
+        private static Material wallMat, floorMat, ledgeMat, doorMat, lightPanelMat;
         private static Mesh meshContainer; // main asset that baked meshes are added to
 
         [MenuItem("ReBoxed/Build Levels")]
@@ -104,6 +123,7 @@ namespace ReBoxed.EditorTools
 
             wallMat = GridMaterial("M_Grid_Wall", new Color(0.97f, 0.97f, 0.97f), new Color(0.05f, 0.05f, 0.05f));  // white with black grid
             floorMat = GridMaterial("M_Grid_Floor", new Color(0.22f, 0.22f, 0.23f), new Color(0.95f, 0.95f, 0.95f)); // dark gray with white grid
+            ledgeMat = GridMaterial("M_Grid_Ledge", new Color(0.13f, 0.33f, 0.62f), new Color(0.95f, 0.97f, 1f));    // blueprint: blue with white grid
             doorMat = PrototypeRoomBuilder.CreateMaterial("M_DoorOrange", new Color(1f, 0.5f, 0.1f));
             lightPanelMat = PrototypeRoomBuilder.CreateMaterial("M_LightPanel", Color.white);
             PrototypeRoomBuilder.MakeEmissive(lightPanelMat, new Color(3f, 3f, 2.85f));
@@ -123,7 +143,8 @@ namespace ReBoxed.EditorTools
             BuildLevel3(player, grabbableLayer, buttonBaseMat, buttonRedMat);
             BuildLevel4(player, grabbableLayer, buttonBaseMat, buttonRedMat);
             BuildLevel5(player, grabbableLayer, buttonBaseMat, buttonRedMat);
-            BuildPlaceholderCorridor(L5ExitX, L5MinZ - T);
+            BuildLevel6(player, grabbableLayer, buttonBaseMat, buttonRedMat);
+            BuildWinRoom(gameUI);
             BuildLighting();
 
             AssetDatabase.SaveAssets();
@@ -289,20 +310,332 @@ namespace ReBoxed.EditorTools
             GrabbableBox(CubeBox, "Box_C", root, new Vector3(L5ExitX + 1f, y, L5MaxZ - 7f), 40f, 1.0f, grabbableLayer);
         }
 
-        /// <summary>Placeholder: empty corridor running south from a door at (x, startZ).</summary>
-        private static void BuildPlaceholderCorridor(float x, float startZ)
+        /// <summary>
+        /// Level 6, the grand finale: bridge a chasm with the plank, tilt it into a
+        /// ramp up the ledge, lay it across a second chasm onto two buttons, then
+        /// grow the last box into a step up to the exit. Falling restarts the level.
+        /// </summary>
+        private static void BuildLevel6(Transform player, int grabbableLayer, Material buttonBaseMat, Material buttonRedMat)
         {
-            Transform root = Group(null, "Corridor (placeholder)");
-            float y = LedgeHeight, top = y + CorridorHeight;
-            float hw = CorridorHalfWidth;
-            float minX = x - hw, maxX = x + hw;
-            float endZ = startZ - CorridorLength;
+            Transform root = Group(null, "Level6");
+            float y = LedgeHeight, top = L6LedgeTop, bottom = L6ChasmBottom;
+            float minX = L4MinX - T, maxX = L4MaxX + T, x0 = L4MinX, x1 = L4MaxX;
 
-            Box(root, "Floor", new Vector3(minX - T, y - T, endZ - T), new Vector3(maxX + T, y, startZ), floorMat);
-            Box(root, "Ceiling", new Vector3(minX - T, top, endZ - T), new Vector3(maxX + T, top + T, startZ), wallMat);
-            Box(root, "WallWest", new Vector3(minX - T, y, endZ - T), new Vector3(minX, top, startZ), wallMat);
-            Box(root, "WallEast", new Vector3(maxX, y, endZ - T), new Vector3(maxX + T, top, startZ), wallMat);
-            Box(root, "WallEnd", new Vector3(minX, y, endZ - T), new Vector3(maxX, top, endZ), wallMat);
+            // Shell. The north wall up to y 7 is Level 5's south wall.
+            Box(root, "NorthWallTop", new Vector3(minX, CeilingY, L6MaxZ), new Vector3(maxX, L6CeilingY, L6MaxZ + T), wallMat);
+            Box(root, "Ceiling", new Vector3(minX, L6CeilingY, L6MinZ - T), new Vector3(maxX, L6CeilingY + T, L6MaxZ + T), wallMat);
+            Box(root, "WallWest", new Vector3(minX, bottom, L6MinZ), new Vector3(x0, L6CeilingY, L6MaxZ), wallMat);
+            Box(root, "WallEast", new Vector3(x1, bottom, L6MinZ), new Vector3(maxX, L6CeilingY, L6MaxZ), wallMat);
+
+            // Floors either side of chasm 1, the blue ledge and the blue shelf.
+            Box(root, "FloorStart", new Vector3(x0, y - T, L6Gap1N), new Vector3(x1, y, L6MaxZ), floorMat);
+            Box(root, "FloorMiddle", new Vector3(x0, y - T, L6LedgeN), new Vector3(x1, y, L6Gap1S), floorMat);
+            Box(root, "Ledge", new Vector3(x0, y, L6Gap2N), new Vector3(x1, top, L6LedgeN), ledgeMat);
+            Box(root, "Shelf", new Vector3(x0, y, L6MinZ), new Vector3(x1, top, L6Gap2S), ledgeMat);
+
+            // Chasms: walls down to a far-off bottom (boxes that fall in respawn).
+            Transform chasms = Group(root, "Chasms");
+            Box(chasms, "Chasm1_North", new Vector3(x0, bottom, L6Gap1N), new Vector3(x1, y - T, L6Gap1N + T), wallMat);
+            Box(chasms, "Chasm1_South", new Vector3(x0, bottom, L6Gap1S - T), new Vector3(x1, y - T, L6Gap1S), wallMat);
+            Box(chasms, "Chasm1_Bottom", new Vector3(x0, bottom - T, L6Gap1S), new Vector3(x1, bottom, L6Gap1N), floorMat);
+            Box(chasms, "Chasm2_North", new Vector3(x0, bottom, L6Gap2N), new Vector3(x1, y, L6Gap2N + T), wallMat);
+            Box(chasms, "Chasm2_South", new Vector3(x0, bottom, L6Gap2S - T), new Vector3(x1, y, L6Gap2S), wallMat);
+            Box(chasms, "Chasm2_Bottom", new Vector3(x0, bottom - T, L6Gap2S), new Vector3(x1, bottom, L6Gap2N), floorMat);
+
+            // One button each side of chasm 2: only a plank spanning the gap presses both.
+            PressureButton a = BuildButton(root, new Vector3(L6ExitX, top, L6Gap2N + 0.8f), buttonBaseMat, buttonRedMat);
+            PressureButton b = BuildButton(root, new Vector3(L6ExitX, top, L6Gap2S - 0.8f), buttonBaseMat, buttonRedMat);
+            a.name = "RedButton_Ledge";
+            b.name = "RedButton_Shelf";
+
+            WallWithDoor(root, "WallSouth", false, L6MinZ - T, L6MinZ, minX, maxX, y, L6CeilingY,
+                         L6ExitX, L6ExitY, LevelDoor.OpenMode.Button, player, new[] { a, b });
+            WallArrowUp(root, "DoorArrow", new Vector3(L6ExitX, 0f, L6MinZ), Vector3.forward,
+                        top + 0.3f, L6ExitY - 0.4f, 1.2f, 0.45f);
+
+            ObjectGrabbable plank = GrabbablePlank(NonCubeBox, "Box_Plank", root, new Vector3(L6ExitX - 2f, y, L6MaxZ - 3f),
+                                                   new Vector3(3f, 0.15f, 1.2f), grabbableLayer);
+            ObjectGrabbable step = GrabbableBox(CubeBox, "Box_Step", root, new Vector3(x0 + 2f, top, L6LedgeN - 2.5f),
+                                                25f, 1.0f, grabbableLayer);
+
+            // Falling into either chasm restarts the level.
+            var respawn = new GameObject("PlayerRespawn").transform;
+            respawn.SetParent(root, false);
+            respawn.SetPositionAndRotation(new Vector3(L6ExitX, y + 0.1f, L6MaxZ - 1.5f), Quaternion.Euler(0f, 180f, 0f));
+            var boxes = new[] { plank, step };
+            KillZone(root, "KillZone_Chasm1", new Vector3(x0, bottom, L6Gap1S), new Vector3(x1, y - 4f, L6Gap1N), respawn, boxes);
+            KillZone(root, "KillZone_Chasm2", new Vector3(x0, bottom, L6Gap2S), new Vector3(x1, y - 4f, L6Gap2N), respawn, boxes);
+        }
+
+        private static void KillZone(Transform parent, string name, Vector3 min, Vector3 max, Transform respawn,
+                                     ObjectGrabbable[] boxes)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = (min + max) / 2f;
+            var col = go.AddComponent<BoxCollider>();
+            col.size = max - min;
+            col.isTrigger = true;
+            var zone = go.AddComponent<PlayerKillZone>();
+            var so = new SerializedObject(zone);
+            so.FindProperty("respawnPoint").objectReferenceValue = respawn;
+            SerializedProperty list = so.FindProperty("boxesToReset");
+            list.arraySize = boxes.Length;
+            for (int i = 0; i < boxes.Length; i++)
+                list.GetArrayElementAtIndex(i).objectReferenceValue = boxes[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>
+        /// Congratulation room behind Level 6's exit: entering it shows "YOU WIN!"
+        /// and the Restart button. Fireworks, sparkles and a cake.
+        /// </summary>
+        private static void BuildWinRoom(GameUI gameUI)
+        {
+            Transform root = Group(null, "WinRoom");
+            float y = L6ExitY, top = L6CeilingY;
+            float minX = L4MinX - T, maxX = L4MaxX + T, x0 = L4MinX, x1 = L4MaxX;
+            float z1 = L6MinZ - T, z0 = z1 - WinRoomDepth;  // north wall is Level 6's south wall
+            float cx = (x0 + x1) / 2f, cz = (z0 + z1) / 2f;
+
+            Box(root, "Floor", new Vector3(minX, y - T, z0 - T), new Vector3(maxX, y, z1), floorMat);
+            Box(root, "Ceiling", new Vector3(minX, top, z0 - T), new Vector3(maxX, top + T, z1), wallMat);
+            Box(root, "WallWest", new Vector3(minX, y, z0), new Vector3(x0, top, z1), wallMat);
+            Box(root, "WallEast", new Vector3(x1, y, z0), new Vector3(maxX, top, z1), wallMat);
+            Box(root, "WallSouth", new Vector3(minX, y, z0 - T), new Vector3(maxX, top, z0), wallMat);
+
+            // Walking in wins the game.
+            var goal = new GameObject("WinTrigger");
+            goal.transform.SetParent(root, false);
+            goal.transform.position = new Vector3(cx, y + 1.5f, (z0 + z1 - 1.5f) / 2f);
+            var goalCol = goal.AddComponent<BoxCollider>();
+            goalCol.size = new Vector3(x1 - x0, 3f, (z1 - 1.5f) - z0);
+            goalCol.isTrigger = true;
+            var goalTrigger = goal.AddComponent<GoalTrigger>();
+            PrototypeRoomBuilder.SetObjectField(goalTrigger, "ui", gameUI);
+
+            BuildCake(root, new Vector3(cx, y, cz - 1f));
+
+            Material sparkMat = SparkleMaterial();
+            Fireworks(root, "Fireworks_NW", new Vector3(x0 + 1.5f, y, z1 - 2f), sparkMat, 0f);
+            Fireworks(root, "Fireworks_NE", new Vector3(x1 - 1.5f, y, z1 - 2f), sparkMat, 0.6f);
+            Fireworks(root, "Fireworks_SW", new Vector3(x0 + 1.5f, y, z0 + 1.5f), sparkMat, 1.1f);
+            Fireworks(root, "Fireworks_SE", new Vector3(x1 - 1.5f, y, z0 + 1.5f), sparkMat, 0.3f);
+            Sparkles(root, new Vector3(cx, y + 1.6f, cz - 1f), sparkMat);
+        }
+
+        /// <summary>Two-tier cake on a round table, with lit candles (all primitives).</summary>
+        private static void BuildCake(Transform parent, Vector3 floorPoint)
+        {
+            Material tableMat = PrototypeRoomBuilder.CreateMaterial("M_CakeTable", new Color(0.95f, 0.95f, 0.95f));
+            Material spongeMat = PrototypeRoomBuilder.CreateMaterial("M_CakeSponge", new Color(0.82f, 0.55f, 0.3f));
+            Material frostingMat = PrototypeRoomBuilder.CreateMaterial("M_CakeFrosting", new Color(1f, 0.78f, 0.86f));
+            Material berryMat = PrototypeRoomBuilder.CreateMaterial("M_CakeBerry", new Color(0.85f, 0.05f, 0.1f));
+            Material candleMat = PrototypeRoomBuilder.CreateMaterial("M_CakeCandle", new Color(0.3f, 0.6f, 1f));
+            Material flameMat = PrototypeRoomBuilder.CreateMaterial("M_CakeFlame", new Color(1f, 0.75f, 0.2f));
+            PrototypeRoomBuilder.MakeEmissive(flameMat, new Color(4f, 2.2f, 0.4f));
+
+            Transform cake = Group(parent, "Cake");
+            cake.position = floorPoint;
+            float h = 0f;
+            Cylinder(cake, "Table", 0f, 1.8f, 0.9f, tableMat, keepCollider: true); h = 0.9f;
+            Cylinder(cake, "Tier1", h, 1.3f, 0.45f, spongeMat, keepCollider: true); h += 0.45f;
+            Cylinder(cake, "Frosting1", h, 1.34f, 0.06f, frostingMat); h += 0.06f;
+            Cylinder(cake, "Tier2", h, 0.9f, 0.4f, spongeMat, keepCollider: true); h += 0.4f;
+            Cylinder(cake, "Frosting2", h, 0.94f, 0.06f, frostingMat); h += 0.06f;
+
+            // Berries around the lower tier's top edge.
+            for (int i = 0; i < 12; i++)
+            {
+                float ang = i * Mathf.PI * 2f / 12f;
+                GameObject berry = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                berry.name = "Berry";
+                Object.DestroyImmediate(berry.GetComponent<Collider>());
+                berry.transform.SetParent(cake, false);
+                berry.transform.localPosition = new Vector3(Mathf.Cos(ang) * 0.56f, 0.9f + 0.45f + 0.09f, Mathf.Sin(ang) * 0.56f);
+                berry.transform.localScale = Vector3.one * 0.1f;
+                berry.GetComponent<Renderer>().sharedMaterial = berryMat;
+            }
+
+            // Candles with glowing flames.
+            for (int i = 0; i < 6; i++)
+            {
+                float ang = i * Mathf.PI * 2f / 6f;
+                Vector3 c = new Vector3(Mathf.Cos(ang) * 0.28f, 0f, Mathf.Sin(ang) * 0.28f);
+                Transform candle = Cylinder(cake, "Candle", h, 0.05f, 0.25f, candleMat);
+                candle.localPosition += c;
+                GameObject flame = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                flame.name = "Flame";
+                Object.DestroyImmediate(flame.GetComponent<Collider>());
+                flame.transform.SetParent(cake, false);
+                flame.transform.localPosition = c + Vector3.up * (h + 0.29f);
+                flame.transform.localScale = new Vector3(0.05f, 0.09f, 0.05f);
+                var fr = flame.GetComponent<Renderer>();
+                fr.sharedMaterial = flameMat;
+                fr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
+            var glow = new GameObject("CandleGlow");
+            glow.transform.SetParent(cake, false);
+            glow.transform.localPosition = Vector3.up * (h + 0.5f);
+            Light l = glow.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = new Color(1f, 0.7f, 0.35f);
+            l.intensity = 1.5f;
+            l.range = 4f;
+        }
+
+        /// <summary>Primitive cylinder of the given diameter/height whose base sits at local height baseY.</summary>
+        private static Transform Cylinder(Transform parent, string name, float baseY, float diameter, float height,
+                                          Material mat, bool keepCollider = false)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cylinder); // 1 wide, 2 tall
+            go.name = name;
+            if (!keepCollider) Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = new Vector3(0f, baseY + height / 2f, 0f);
+            go.transform.localScale = new Vector3(diameter, height / 2f, diameter);
+            go.GetComponent<Renderer>().sharedMaterial = mat;
+            return go.transform;
+        }
+
+        /// <summary>Additive glowing particle material (URP Particles/Unlit with the default soft dot).</summary>
+        private static Material SparkleMaterial()
+        {
+            string path = PrototypeRoomBuilder.MaterialsFolder + "/M_Sparkle.mat";
+            Material existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (existing != null) return existing;
+
+            Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (shader == null)
+                return AssetDatabase.GetBuiltinExtraResource<Material>("Default-ParticleSystem.mat");
+
+            var mat = new Material(shader) { name = "M_Sparkle" };
+            Texture2D dot = AssetDatabase.GetBuiltinExtraResource<Texture2D>("Default-Particle.psd");
+            if (dot != null) mat.SetTexture("_BaseMap", dot);
+            mat.SetFloat("_Surface", 1f); // transparent
+            mat.SetFloat("_Blend", 2f);   // additive
+            mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+            mat.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            mat.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            mat.SetFloat("_ZWrite", 0f);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+
+        private static ParticleSystem.MinMaxGradient RandomBrightColors()
+        {
+            var g = new Gradient();
+            g.SetKeys(new[]
+            {
+                new GradientColorKey(new Color(1f, 0.3f, 0.3f), 0f), new GradientColorKey(new Color(1f, 0.85f, 0.2f), 0.25f),
+                new GradientColorKey(new Color(0.3f, 1f, 0.4f), 0.5f), new GradientColorKey(new Color(0.3f, 0.6f, 1f), 0.75f),
+                new GradientColorKey(new Color(1f, 0.4f, 1f), 1f),
+            }, new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+            return new ParticleSystem.MinMaxGradient(g) { mode = ParticleSystemGradientMode.RandomColor };
+        }
+
+        private static ParticleSystem.MinMaxGradient FadeOut()
+        {
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                      new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            return new ParticleSystem.MinMaxGradient(g);
+        }
+
+        /// <summary>Looping firework launcher: rockets shoot up and burst into coloured sparks.</summary>
+        private static void Fireworks(Transform parent, string name, Vector3 floorPoint, Material mat, float delay)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.SetPositionAndRotation(floorPoint + Vector3.up * 0.1f, Quaternion.Euler(-90f, 0f, 0f)); // cone emits along +Z -> up
+
+            var rocket = go.AddComponent<ParticleSystem>();
+            rocket.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = rocket.main;
+            main.duration = 2f;
+            main.loop = true;
+            main.startDelay = delay;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.7f, 0.85f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(7.5f, 9f);
+            main.startSize = 0.18f;
+            main.gravityModifier = 1f;
+            main.startColor = RandomBrightColors();
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 20;
+            var emission = rocket.emission;
+            emission.rateOverTime = 0.9f;
+            var shape = rocket.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 10f;
+            shape.radius = 0.1f;
+            var trails = rocket.trails;
+            trails.enabled = true;
+            trails.lifetime = 0.25f;
+            trails.widthOverTrail = 0.5f;
+            var rocketRenderer = go.GetComponent<ParticleSystemRenderer>();
+            rocketRenderer.sharedMaterial = mat;
+            rocketRenderer.trailMaterial = mat;
+
+            // Burst of sparks when each rocket dies.
+            var burstGo = new GameObject("Burst");
+            burstGo.transform.SetParent(go.transform, false);
+            var burst = burstGo.AddComponent<ParticleSystem>();
+            burst.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var bMain = burst.main;
+            bMain.duration = 1f;
+            bMain.loop = false;
+            bMain.playOnAwake = false;
+            bMain.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 1.4f);
+            bMain.startSpeed = new ParticleSystem.MinMaxCurve(2.5f, 4f);
+            bMain.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.15f);
+            bMain.gravityModifier = 0.35f;
+            bMain.simulationSpace = ParticleSystemSimulationSpace.World;
+            bMain.maxParticles = 400;
+            var bEmission = burst.emission;
+            bEmission.rateOverTime = 0f;
+            bEmission.SetBursts(new[] { new ParticleSystem.Burst(0f, 70) });
+            var bShape = burst.shape;
+            bShape.shapeType = ParticleSystemShapeType.Sphere;
+            bShape.radius = 0.05f;
+            var bColor = burst.colorOverLifetime;
+            bColor.enabled = true;
+            bColor.color = FadeOut();
+            burstGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = mat;
+
+            var subs = rocket.subEmitters;
+            subs.enabled = true;
+            subs.AddSubEmitter(burst, ParticleSystemSubEmitterType.Death, ParticleSystemSubEmitterProperties.InheritColor);
+        }
+
+        /// <summary>Gentle golden twinkles floating around the cake.</summary>
+        private static void Sparkles(Transform parent, Vector3 centre, Material mat)
+        {
+            var go = new GameObject("CakeSparkles");
+            go.transform.SetParent(parent, false);
+            go.transform.position = centre;
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.4f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.05f, 0.3f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.12f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.85f, 0.35f), new Color(1f, 1f, 0.8f));
+            main.maxParticles = 200;
+            var emission = ps.emission;
+            emission.rateOverTime = 30f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 1.1f;
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 0f), new Keyframe(0.5f, 1f), new Keyframe(1f, 0f)));
+            go.GetComponent<ParticleSystemRenderer>().sharedMaterial = mat;
         }
 
         // ================================================================ pieces
@@ -515,14 +848,14 @@ namespace ReBoxed.EditorTools
         /// largest side is targetSize, resting with its bottom on floorPoint.
         /// SM_Boxes_08 for cubes, SM_Boxes_09 for non-cube boxes.
         /// </summary>
-        private static void GrabbableBox(string prefabName, string name, Transform parent, Vector3 floorPoint,
+        private static ObjectGrabbable GrabbableBox(string prefabName, string name, Transform parent, Vector3 floorPoint,
                                          float yaw, float targetSize, int layer)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(BoxPrefabFolder + prefabName + ".prefab");
             if (prefab == null)
             {
                 Debug.LogError("[LevelBuilder] Missing box prefab: " + BoxPrefabFolder + prefabName + ".prefab");
-                return;
+                return null;
             }
 
             var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
@@ -553,6 +886,7 @@ namespace ReBoxed.EditorTools
             if (go.GetComponent<PerspectiveScaler>() == null) go.AddComponent<PerspectiveScaler>();
             PrefabUtility.RecordPrefabInstancePropertyModifications(go.transform);
             PrefabUtility.RecordPrefabInstancePropertyModifications(go);
+            return go.GetComponent<ObjectGrabbable>();
         }
 
         /// <summary>
@@ -561,14 +895,14 @@ namespace ReBoxed.EditorTools
         /// The model is turned so its longest side runs along world X and its
         /// thinnest side points up, whatever the mesh's own axes are.
         /// </summary>
-        private static void GrabbablePlank(string prefabName, string name, Transform parent, Vector3 floorPoint,
+        private static ObjectGrabbable GrabbablePlank(string prefabName, string name, Transform parent, Vector3 floorPoint,
                                            Vector3 worldSize, int layer)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(BoxPrefabFolder + prefabName + ".prefab");
             if (prefab == null)
             {
                 Debug.LogError("[LevelBuilder] Missing box prefab: " + BoxPrefabFolder + prefabName + ".prefab");
-                return;
+                return null;
             }
 
             var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
@@ -608,6 +942,7 @@ namespace ReBoxed.EditorTools
             if (go.GetComponent<PerspectiveScaler>() == null) go.AddComponent<PerspectiveScaler>();
             PrefabUtility.RecordPrefabInstancePropertyModifications(go.transform);
             PrefabUtility.RecordPrefabInstancePropertyModifications(go);
+            return go.GetComponent<ObjectGrabbable>();
         }
 
         private static void BuildLighting()
@@ -621,8 +956,11 @@ namespace ReBoxed.EditorTools
             CeilingLight(lights, "L3_Light_B", new Vector3(L3MinX + 13f, CeilingY, 0f), big, 14f, castShadows: false);
             CeilingLight(lights, "L4_Light", new Vector3((L4MinX + L4MaxX) / 2f, CeilingY, (L4MinZ + L4MaxZ) / 2f), big, 14f, castShadows: false);
             CeilingLight(lights, "L5_Light", new Vector3((L4MinX + L4MaxX) / 2f, CeilingY, (L5MinZ + L5MaxZ) / 2f), big, 20f, castShadows: false);
-            CeilingLight(lights, "Corridor_Light", new Vector3(L5ExitX, LedgeHeight + CorridorHeight, L5MinZ - T - CorridorLength / 2f), small, 8f,
-                         castShadows: false); // keeps the shadow atlas from overflowing
+            // No shadows on the later lights: keeps the shadow atlas from overflowing.
+            float l6x = (L4MinX + L4MaxX) / 2f;
+            CeilingLight(lights, "L6_Light_A", new Vector3(l6x, L6CeilingY, (L6MaxZ + L6Gap1S) / 2f), big, 24f, castShadows: false);
+            CeilingLight(lights, "L6_Light_B", new Vector3(l6x, L6CeilingY, (L6LedgeN + L6MinZ) / 2f), big, 24f, castShadows: false);
+            CeilingLight(lights, "Win_Light", new Vector3(l6x, L6CeilingY, L6MinZ - T - WinRoomDepth / 2f), small, 16f, castShadows: false);
 
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
