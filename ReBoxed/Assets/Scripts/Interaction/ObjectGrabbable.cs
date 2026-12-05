@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Edgevision
+namespace ReBoxed
 {
     /// <summary>
     /// Marks an object as grabbable and manages its physics state.

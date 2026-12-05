@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Edgevision
+namespace ReBoxed
 {
     /// <summary>
     /// CharacterController-based first-person controller.
@@ -53,7 +53,7 @@ namespace Edgevision
             if (inputActions == null)
             {
                 Debug.LogError("[PlayerController] Input actions asset not assigned. " +
-                               "Run Edgevision > Build Prototype Room or assign InputSystem_Actions.", this);
+                               "Run ReBoxed > Build Prototype Room or assign InputSystem_Actions.", this);
                 enabled = false;
                 return;
             }

@@ -1048,7 +1048,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d81d3e02719fba0408193daedcc6e2b3, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.PerspectiveScaler
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.PerspectiveScaler
   minAbsoluteAxisScale: 0.05
   maxAbsoluteAxisScale: 40
 --- !u!114 &190002383
@@ -1062,7 +1062,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d18c840a61050934f86530cf67066393, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.ObjectGrabbable
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.ObjectGrabbable
   dropWithGravity: 1
   scaleMassWithVolume: 1
 --- !u!65 &190002384
@@ -1663,7 +1663,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d81d3e02719fba0408193daedcc6e2b3, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.PerspectiveScaler
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.PerspectiveScaler
   minAbsoluteAxisScale: 0.05
   maxAbsoluteAxisScale: 40
 --- !u!114 &316314218
@@ -1677,7 +1677,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d18c840a61050934f86530cf67066393, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.ObjectGrabbable
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.ObjectGrabbable
   dropWithGravity: 1
   scaleMassWithVolume: 1
 --- !u!65 &316314219
@@ -1889,7 +1889,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f6ca640622225ee429b2a744ed9ef6e8, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.ObjectHighlight
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.ObjectHighlight
   outlineMaterial: {fileID: 2100000, guid: 19039e32eaff523429e56b3588562d4c, type: 2}
   outlineColor: {r: 1, g: 1, b: 1, a: 1}
   outlineWidth: 4
@@ -1904,7 +1904,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f89f527e6a246fe4180a326908b3fe84, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.ObjectGrabber
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.ObjectGrabber
   inputActions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   playerCamera: {fileID: 1028142322}
   highlight: {fileID: 372018105}
@@ -1933,7 +1933,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 39b76c6492f794c459a30cecff2e372a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.PlayerController
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.PlayerController
   inputActions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   cameraTransform: {fileID: 1028142320}
   walkSpeed: 4
@@ -2072,7 +2072,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d81d3e02719fba0408193daedcc6e2b3, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.PerspectiveScaler
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.PerspectiveScaler
   minAbsoluteAxisScale: 0.05
   maxAbsoluteAxisScale: 40
 --- !u!114 &384676975
@@ -2086,7 +2086,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d18c840a61050934f86530cf67066393, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.ObjectGrabbable
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.ObjectGrabbable
   dropWithGravity: 1
   scaleMassWithVolume: 1
 --- !u!65 &384676976
@@ -2717,7 +2717,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d81d3e02719fba0408193daedcc6e2b3, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.PerspectiveScaler
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.PerspectiveScaler
   minAbsoluteAxisScale: 0.05
   maxAbsoluteAxisScale: 40
 --- !u!114 &620610975
@@ -2731,7 +2731,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d18c840a61050934f86530cf67066393, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.ObjectGrabbable
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.ObjectGrabbable
   dropWithGravity: 1
   scaleMassWithVolume: 1
 --- !u!65 &620610976
@@ -3326,7 +3326,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a110e111a7c649208e47379ff0229817, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.LevelDoor
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.LevelDoor
   mode: 1
   player: {fileID: 372018104}
   buttons:
@@ -3382,7 +3382,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 979cd149b4fb450cba9e9446fd0f21a9, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.DoorBarrier
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.DoorBarrier
 --- !u!65 &799683055
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -3448,7 +3448,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 979cd149b4fb450cba9e9446fd0f21a9, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.DoorBarrier
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.DoorBarrier
 --- !u!65 &818342962
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -3565,7 +3565,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7643075ed61c4b1cb22449c152fdb676, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.PressureButton
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.PressureButton
   plate: {fileID: 1314473805}
   zoneSize: {x: 1.3, y: 0.6, z: 1.3}
   topHeight: 0.1
@@ -3955,7 +3955,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a110e111a7c649208e47379ff0229817, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.LevelDoor
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.LevelDoor
   mode: 1
   player: {fileID: 372018104}
   buttons:
@@ -5000,7 +5000,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7643075ed61c4b1cb22449c152fdb676, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.PressureButton
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.PressureButton
   plate: {fileID: 1990145753}
   zoneSize: {x: 1.3, y: 0.6, z: 1.3}
   topHeight: 0.1
@@ -5332,7 +5332,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d81d3e02719fba0408193daedcc6e2b3, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.PerspectiveScaler
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.PerspectiveScaler
   minAbsoluteAxisScale: 0.05
   maxAbsoluteAxisScale: 40
 --- !u!114 &1348623734
@@ -5346,7 +5346,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d18c840a61050934f86530cf67066393, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.ObjectGrabbable
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.ObjectGrabbable
   dropWithGravity: 1
   scaleMassWithVolume: 1
 --- !u!65 &1348623735
@@ -6743,7 +6743,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 979cd149b4fb450cba9e9446fd0f21a9, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.DoorBarrier
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.DoorBarrier
 --- !u!65 &1723144037
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -7033,7 +7033,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7643075ed61c4b1cb22449c152fdb676, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.PressureButton
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.PressureButton
   plate: {fileID: 202271479}
   zoneSize: {x: 1.3, y: 0.6, z: 1.3}
   topHeight: 0.1
@@ -7695,7 +7695,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 29d59695b9bb5414781d9e3132f63575, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.GameUI
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.GameUI
   crosshair: {fileID: 1667200636}
   promptText: {fileID: 892513296}
   completionRoot: {fileID: 246262134}
@@ -8489,7 +8489,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a110e111a7c649208e47379ff0229817, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.LevelDoor
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.LevelDoor
   mode: 0
   player: {fileID: 372018104}
   buttons: []
@@ -8608,7 +8608,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a0a92fd4ff1a89e45964b3b215e65a12, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.PlayerFootsteps
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.PlayerFootsteps
   clips:
   - {fileID: 8300000, guid: b632f2f254258e542bbbd50ca6d7c7b9, type: 3}
   - {fileID: 8300000, guid: 61ec9eb637545824e9ad0e3c9731005e, type: 3}

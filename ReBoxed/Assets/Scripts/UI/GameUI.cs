@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Edgevision
+namespace ReBoxed
 {
     /// <summary>
     /// HUD for the prototype: a center crosshair that tints when a grabbable

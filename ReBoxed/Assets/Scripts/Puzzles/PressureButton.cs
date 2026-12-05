@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Edgevision
+namespace ReBoxed
 {
     /// <summary>
     /// A floor button that is pressed while the player OR a (released)

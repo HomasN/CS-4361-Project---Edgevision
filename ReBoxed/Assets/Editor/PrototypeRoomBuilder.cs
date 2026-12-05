@@ -6,11 +6,11 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-namespace Edgevision.EditorTools
+namespace ReBoxed.EditorTools
 {
     /// <summary>
-    /// One-click procedural builder for the Edgevision greybox test room.
-    /// Menu: Edgevision > Build Prototype Room.
+    /// One-click procedural builder for the ReBoxed greybox test room.
+    /// Menu: ReBoxed > Build Prototype Room.
     ///
     /// Creates and saves Assets/Scenes/PrototypeRoom.unity containing:
     ///   - room shell (floor, 4 walls, ceiling), dividing wall with a narrow
@@ -51,7 +51,7 @@ namespace Edgevision.EditorTools
         private const float LedgeHeight = 2.4f;
         private const float LedgeDepth = 3f;
 
-        [MenuItem("Edgevision/Build Prototype Room")]
+        [MenuItem("ReBoxed/Build Prototype Room")]
         public static void Build()
         {
             EnsureFolder(MaterialsFolder);
@@ -228,17 +228,17 @@ namespace Edgevision.EditorTools
             return player;
         }
 
-        /// <summary>Material for the white silhouette highlight (Edgevision/Outline shader).</summary>
+        /// <summary>Material for the white silhouette highlight (ReBoxed/Outline shader).</summary>
         internal static Material GetOutlineMaterial()
         {
             const string path = MaterialsFolder + "/M_Outline.mat";
             Material existing = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (existing != null)
                 return existing;
-            Shader shader = Shader.Find("Edgevision/Outline");
+            Shader shader = Shader.Find("ReBoxed/Outline");
             if (shader == null)
             {
-                Debug.LogError("[PrototypeRoomBuilder] 'Edgevision/Outline' shader not found (Assets/Shaders/Outline.shader).");
+                Debug.LogError("[PrototypeRoomBuilder] 'ReBoxed/Outline' shader not found (Assets/Shaders/Outline.shader).");
                 return null;
             }
             EnsureFolder(MaterialsFolder);

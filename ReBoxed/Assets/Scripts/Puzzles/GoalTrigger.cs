@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.Events;
 
-namespace Edgevision
+namespace ReBoxed
 {
     /// <summary>
     /// Trigger zone marking the exit of the test room. Fires once when the

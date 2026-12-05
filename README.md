@@ -1,4 +1,4 @@
-# CS-4361-Project---Edgevision
+# ReBoxed
 
 A first-person forced-perspective puzzle game built in Unity. Pick up an object, aim at a surface, and the object moves there and resizes so it looks the same size on screen, like in *Superliminal*.
 
@@ -18,13 +18,13 @@ git clone https://github.com/HomasN/CS-4361-Project---Edgevision.git
 You need to be added as a collaborator on the repo first.
 
 ### 3. Open the project in Unity
-- In Unity Hub: **Add → Add project from disk**, then select the **`Edgevision` folder inside the clone** (the one containing `Assets`, `Packages` and `ProjectSettings`), not the top-level folder.
+- In Unity Hub: **Add → Add project from disk**, then select the **`ReBoxed` folder inside the clone** (the one containing `Assets`, `Packages` and `ProjectSettings`), not the top-level folder.
 - The first open takes a few minutes while Unity builds its `Library` cache and downloads packages. `Library` is ignored by Git, so everyone builds their own.
 
 ### 4. Open the levels
-- Run **Edgevision > Build Levels** from the menu bar, then press **Play** in `Assets/Scenes/Levels.unity`.
+- Run **ReBoxed > Build Levels** from the menu bar, then press **Play** in `Assets/Scenes/Levels.unity`.
 - Re-run it whenever the builder (`Assets/Editor/LevelBuilder.cs`) changes or the scene looks wrong; it rebuilds the scene from scratch.
-- `Assets/Scenes/PrototypeRoom.unity` is the old greybox test room (**Edgevision > Build Prototype Room**).
+- `Assets/Scenes/PrototypeRoom.unity` is the old greybox test room (**ReBoxed > Build Prototype Room**).
 
 ### Levels
 1. **Level 1:** the exit door sits on a 2.4 m ledge. Resize a box into a step, climb up, and walk to the door to open it.

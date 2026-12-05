@@ -67,6 +67,6 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "Edgevision.slnx",
+    "dotnet.defaultSolution": "ReBoxed.slnx",
     "dotnet.enableWorkspaceBasedDevelopment": false
 }

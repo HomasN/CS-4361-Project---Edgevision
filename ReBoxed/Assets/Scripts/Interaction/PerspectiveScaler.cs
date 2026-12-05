@@ -1,9 +1,9 @@
 using UnityEngine;
 
-namespace Edgevision
+namespace ReBoxed
 {
     /// <summary>
-    /// Forced-perspective scaling — the core Edgevision mechanic.
+    /// Forced-perspective scaling — the core ReBoxed mechanic.
     ///
     /// THE MATH
     /// --------

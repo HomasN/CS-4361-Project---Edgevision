@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Edgevision
+namespace ReBoxed
 {
     /// <summary>
     /// A two-panel sliding door. The panels slide apart along the wall when the

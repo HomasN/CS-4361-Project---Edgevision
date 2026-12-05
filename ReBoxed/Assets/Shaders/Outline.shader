@@ -10,7 +10,7 @@
 //
 // Drawn in the transparent queue after all opaques, with depth testing, so the
 // outline is hidden by walls in front of it.
-Shader "Edgevision/Outline"
+Shader "ReBoxed/Outline"
 {
     Properties
     {

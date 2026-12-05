@@ -264,7 +264,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d81d3e02719fba0408193daedcc6e2b3, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.PerspectiveScaler
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.PerspectiveScaler
   minAbsoluteAxisScale: 0.05
   maxAbsoluteAxisScale: 40
 --- !u!114 &212909151
@@ -278,7 +278,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d18c840a61050934f86530cf67066393, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.ObjectGrabbable
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.ObjectGrabbable
 --- !u!54 &212909152
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -503,7 +503,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0cef23b11e61850468e5efb8dd54be84, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.GoalTrigger
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.GoalTrigger
   ui: {fileID: 1173176757}
   onGoalReached:
     m_PersistentCalls:
@@ -1321,7 +1321,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f6ca640622225ee429b2a744ed9ef6e8, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.ObjectHighlight
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.ObjectHighlight
   highlightColor: {r: 1, g: 0.85, b: 0.3, a: 1}
   blend: 0.55
 --- !u!114 &982937002
@@ -1335,7 +1335,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f89f527e6a246fe4180a326908b3fe84, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.ObjectGrabber
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.ObjectGrabber
   inputActions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   playerCamera: {fileID: 1607111815}
   highlight: {fileID: 982937001}
@@ -1363,7 +1363,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 39b76c6492f794c459a30cecff2e372a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.PlayerController
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.PlayerController
   inputActions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   cameraTransform: {fileID: 1607111817}
   walkSpeed: 4
@@ -1445,7 +1445,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d81d3e02719fba0408193daedcc6e2b3, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.PerspectiveScaler
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.PerspectiveScaler
   minAbsoluteAxisScale: 0.05
   maxAbsoluteAxisScale: 40
 --- !u!114 &1000616762
@@ -1459,7 +1459,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d18c840a61050934f86530cf67066393, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.ObjectGrabbable
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.ObjectGrabbable
 --- !u!54 &1000616763
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -1613,7 +1613,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d81d3e02719fba0408193daedcc6e2b3, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.PerspectiveScaler
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.PerspectiveScaler
   minAbsoluteAxisScale: 0.05
   maxAbsoluteAxisScale: 40
 --- !u!114 &1095012269
@@ -1627,7 +1627,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d18c840a61050934f86530cf67066393, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.ObjectGrabbable
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.ObjectGrabbable
 --- !u!54 &1095012270
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -1987,7 +1987,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 29d59695b9bb5414781d9e3132f63575, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Edgevision.GameUI
+  m_EditorClassIdentifier: Assembly-CSharp::ReBoxed.GameUI
   crosshair: {fileID: 246318744}
   promptText: {fileID: 529025166}
   completionRoot: {fileID: 1563704554}

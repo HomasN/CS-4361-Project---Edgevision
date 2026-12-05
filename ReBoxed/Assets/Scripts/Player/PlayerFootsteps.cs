@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Edgevision
+namespace ReBoxed
 {
     [RequireComponent(typeof(CharacterController), typeof(AudioSource))]
     public class PlayerFootsteps : MonoBehaviour

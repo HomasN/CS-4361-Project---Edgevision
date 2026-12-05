@@ -5,11 +5,11 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace Edgevision.EditorTools
+namespace ReBoxed.EditorTools
 {
     /// <summary>
     /// Builds the playable levels as one continuous scene.
-    /// Menu: Edgevision > Build Levels  ->  Assets/Scenes/Levels.unity
+    /// Menu: ReBoxed > Build Levels  ->  Assets/Scenes/Levels.unity
     ///
     /// LOOK
     ///   Grid textures are generated with GridBox Architect Lite (1 m cells):
@@ -70,7 +70,7 @@ namespace Edgevision.EditorTools
         private static Material wallMat, floorMat, ledgeMat, doorMat, lightPanelMat;
         private static Mesh meshContainer; // main asset that baked meshes are added to
 
-        [MenuItem("Edgevision/Build Levels")]
+        [MenuItem("ReBoxed/Build Levels")]
         public static void Build()
         {
             // Building replaces the open scene: let the user save it first.

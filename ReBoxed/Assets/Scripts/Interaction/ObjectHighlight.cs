@@ -1,17 +1,17 @@
 using UnityEngine;
 
-namespace Edgevision
+namespace ReBoxed
 {
     /// <summary>
     /// Highlights the grabbable object under the crosshair with a white
     /// silhouette outline. The object's own colours are left untouched: the
-    /// outline is an extra material (Edgevision/Outline shader) appended to the
+    /// outline is an extra material (ReBoxed/Outline shader) appended to the
     /// renderer while targeted and removed again afterwards.
     /// ObjectGrabber drives SetTarget().
     /// </summary>
     public class ObjectHighlight : MonoBehaviour
     {
-        [Tooltip("Material using the Edgevision/Outline shader. If empty, one is created at runtime.")]
+        [Tooltip("Material using the ReBoxed/Outline shader. If empty, one is created at runtime.")]
         [SerializeField] private Material outlineMaterial;
         [SerializeField] private Color outlineColor = Color.white;
         [Tooltip("Outline thickness in screen pixels.")]
@@ -33,11 +33,11 @@ namespace Edgevision
             }
             else
             {
-                Shader shader = Shader.Find("Edgevision/Outline");
+                Shader shader = Shader.Find("ReBoxed/Outline");
                 if (shader != null)
                     runtimeMaterial = new Material(shader);
                 else
-                    Debug.LogWarning("[ObjectHighlight] 'Edgevision/Outline' shader not found; no highlight will be drawn.", this);
+                    Debug.LogWarning("[ObjectHighlight] 'ReBoxed/Outline' shader not found; no highlight will be drawn.", this);
             }
 
             if (runtimeMaterial != null)

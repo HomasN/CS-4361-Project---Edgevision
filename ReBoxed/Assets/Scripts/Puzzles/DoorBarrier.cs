@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Edgevision
+namespace ReBoxed
 {
     /// <summary>
     /// Invisible wall in each doorway that stops boxes but lets the player
