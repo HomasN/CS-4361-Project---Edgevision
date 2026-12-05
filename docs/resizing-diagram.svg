@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="640" viewBox="0 0 1320 640" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1320" height="640" fill="#ffffff"/>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <!-- ============ Panel 1: pick up ============ -->
+  <g transform="translate(20,0)">
+    <text x="210" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#222">1. Pick up the box</text>
+    <rect x="10" y="62" width="400" height="10" fill="#888"/>
+    <text x="210" y="56" text-anchor="middle" font-size="15" fill="#c62828">wall</text>
+    <!-- view cone through the box's near corners -->
+    <line x1="210" y1="420" x2="108" y2="72" stroke="#222" stroke-width="3"/>
+    <line x1="210" y1="420" x2="312" y2="72" stroke="#222" stroke-width="3"/>
+    <!-- box: centre 100 from eye, half-size 23 -->
+    <rect x="187" y="297" width="46" height="46" fill="#f3e3d3" stroke="#b5784a" stroke-width="4"/>
+    <text x="250" y="316" font-size="15" fill="#c62828">box</text>
+    <!-- D1 -->
+    <line x1="150" y1="418" x2="150" y2="322" stroke="#555" stroke-width="2" marker-start="url(#arr)" marker-end="url(#arr)"/>
+    <text x="140" y="376" text-anchor="end" font-size="16" fill="#1565c0" font-weight="700">D1</text>
+    <text x="210" y="290" text-anchor="middle" font-size="16" fill="#1565c0" font-weight="700">S1</text>
+    <!-- player -->
+    <circle cx="210" cy="448" r="28" fill="#fff" stroke="#222" stroke-width="3"/>
+    <text x="210" y="500" text-anchor="middle" font-size="16" fill="#c62828">Player</text>
+    <text x="210" y="540" text-anchor="middle" font-size="14" fill="#333">The game records the box's size (S1)</text>
+    <text x="210" y="560" text-anchor="middle" font-size="14" fill="#333">and its distance from the camera (D1).</text>
+  </g>
+
+  <!-- ============ Panel 2: resized ============ -->
+  <g transform="translate(450,0)">
+    <text x="210" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#222">2. Box moves back and grows</text>
+    <rect x="10" y="62" width="400" height="10" fill="#888"/>
+    <text x="210" y="56" text-anchor="middle" font-size="15" fill="#c62828">wall</text>
+    <line x1="210" y1="420" x2="108" y2="72" stroke="#222" stroke-width="3"/>
+    <line x1="210" y1="420" x2="312" y2="72" stroke="#222" stroke-width="3"/>
+    <!-- ghost of the old position -->
+    <rect x="187" y="297" width="46" height="46" fill="none" stroke="#b5784a" stroke-width="3" stroke-dasharray="6 5" opacity="0.6"/>
+    <text x="250" y="316" font-size="13" fill="#9a6a45">old spot</text>
+    <!-- resized box: far face on the wall, centre 276 from eye, half-size 64 -->
+    <rect x="146" y="72" width="128" height="128" fill="#f3e3d3" stroke="#b5784a" stroke-width="4"/>
+    <text x="210" y="130" text-anchor="middle" font-size="16" fill="#c62828">resized box</text>
+    <text x="210" y="152" text-anchor="middle" font-size="16" fill="#1565c0" font-weight="700">S2</text>
+    <!-- push arrow -->
+    <line x1="210" y1="290" x2="210" y2="212" stroke="#2e7d32" stroke-width="3" marker-end="url(#arr)"/>
+    <text x="282" y="246" font-size="13" fill="#2e7d32">pushed back until</text>
+    <text x="282" y="262" font-size="13" fill="#2e7d32">it touches the wall</text>
+    <!-- D2 -->
+    <line x1="60" y1="418" x2="60" y2="140" stroke="#555" stroke-width="2" marker-start="url(#arr)" marker-end="url(#arr)"/>
+    <text x="50" y="285" text-anchor="end" font-size="16" fill="#1565c0" font-weight="700">D2</text>
+    <circle cx="210" cy="448" r="28" fill="#fff" stroke="#222" stroke-width="3"/>
+    <text x="210" y="500" text-anchor="middle" font-size="16" fill="#c62828">Player</text>
+    <text x="210" y="540" text-anchor="middle" font-size="14" fill="#333">It still fills the same view lines,</text>
+    <text x="210" y="560" text-anchor="middle" font-size="14" fill="#333">so its size grows with its distance.</text>
+  </g>
+
+  <!-- ============ Panel 3: what the player sees ============ -->
+  <g transform="translate(880,0)">
+    <text x="210" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#222">3. What the player sees</text>
+    <!-- screen before -->
+    <rect x="20" y="70" width="180" height="120" rx="6" fill="#e8eef7" stroke="#222" stroke-width="2"/>
+    <rect x="94" y="114" width="32" height="32" fill="#f3e3d3" stroke="#b5784a" stroke-width="3"/>
+    <circle cx="110" cy="130" r="2.5" fill="#222"/>
+    <text x="110" y="210" text-anchor="middle" font-size="14" fill="#333">Step 1</text>
+    <!-- screen after -->
+    <rect x="220" y="70" width="180" height="120" rx="6" fill="#e8eef7" stroke="#222" stroke-width="2"/>
+    <rect x="294" y="114" width="32" height="32" fill="#f3e3d3" stroke="#b5784a" stroke-width="3"/>
+    <circle cx="310" cy="130" r="2.5" fill="#222"/>
+    <text x="310" y="210" text-anchor="middle" font-size="14" fill="#333">Step 2</text>
+    <text x="210" y="240" text-anchor="middle" font-size="15" fill="#333">Same size on screen. Only its real</text>
+    <text x="210" y="260" text-anchor="middle" font-size="15" fill="#333">size and distance changed.</text>
+
+    <!-- formula -->
+    <rect x="20" y="295" width="380" height="110" rx="10" fill="#fff8e1" stroke="#f0b429" stroke-width="2"/>
+    <text x="210" y="330" text-anchor="middle" font-size="16" fill="#333">Size on screen ∝ real size ÷ distance</text>
+    <text x="210" y="372" text-anchor="middle" font-size="26" font-weight="700" fill="#1565c0">S2 = S1 × D2 ÷ D1</text>
+    <text x="210" y="396" text-anchor="middle" font-size="13" fill="#555">twice as far away → twice as big</text>
+
+    <text x="20" y="450" font-size="14" fill="#333" font-weight="700">Then:</text>
+    <text x="20" y="472" font-size="14" fill="#333">• Look at a near surface → it comes closer and shrinks.</text>
+    <text x="20" y="494" font-size="14" fill="#333">• Look at a far surface → it moves away and grows.</text>
+    <text x="20" y="516" font-size="14" fill="#333">• Let go → it keeps its new size and drops,</text>
+    <text x="32" y="536" font-size="14" fill="#333">e.g. as a step up onto a ledge.</text>
+  </g>
+
+  <text x="660" y="615" text-anchor="middle" font-size="13" fill="#777">Edgevision: forced-perspective resizing (top-down view)</text>
+</svg>
