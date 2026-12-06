@@ -14,7 +14,7 @@ namespace ReBoxed.EditorTools
     ///
     /// LOOK
     ///   Grid textures are generated with GridBox Architect Lite (1 m cells):
-    ///   walls + ceiling white with black lines, floors dark gray with
+    ///   walls + ceiling white with black lines, floors blue (#1492FA) with
     ///   white lines. Every surface is a box
     ///   mesh whose UVs are baked in WORLD metres, so the grid is always 1 m
     ///   and lines up across neighbouring surfaces. Grabbable objects are
@@ -128,7 +128,7 @@ namespace ReBoxed.EditorTools
             int grabbableLayer = LayerMask.NameToLayer(PrototypeRoomBuilder.GrabbableLayerName);
 
             wallMat = GridMaterial("M_Grid_Wall", new Color(0.97f, 0.97f, 0.97f), new Color(0.05f, 0.05f, 0.05f));  // white with black grid
-            floorMat = GridMaterial("M_Grid_Floor", new Color(0.22f, 0.22f, 0.23f), new Color(0.95f, 0.95f, 0.95f)); // dark gray with white grid
+            floorMat = GridMaterial("M_Grid_Floor", new Color(20f / 255f, 146f / 255f, 250f / 255f), new Color(0.95f, 0.95f, 0.95f)); // #1492FA blue with white grid
             doorMat = PrototypeRoomBuilder.CreateMaterial("M_DoorOrange", new Color(1f, 0.5f, 0.1f));
             voidMat = VoidMaterial();
             lightPanelMat = PrototypeRoomBuilder.CreateMaterial("M_LightPanel", Color.white);
