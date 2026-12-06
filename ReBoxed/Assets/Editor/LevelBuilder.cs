@@ -105,7 +105,7 @@ namespace ReBoxed.EditorTools
         private const float L6ChasmBottom = LedgeHeight - 60f;             // deep: the bottom is lost in black fog
         private const float L6CeilingY = 14f;
         private const float L6ExitX = 38.5f;
-        private const bool StartAtLevel6 = true;                           // testing: spawn at Level 6's entrance
+        private const bool StartAtLevel6 = false;                          // testing: spawn at Level 6's entrance
         private const float WinRoomDepth = 10f;
         private const string BarrierLayerName = "DoorBarrier";
         private static int barrierLayer;

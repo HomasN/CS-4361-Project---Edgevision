@@ -357,21 +357,33 @@ namespace ReBoxed.EditorTools
             completeTextRt.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.9f);
 
             // Restart button under the message.
-            RectTransform restartRt = CreateUIElement("RestartButton", completeRt,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -90f), new Vector2(320f, 80f));
-            var restartImg = restartRt.gameObject.AddComponent<Image>();
-            restartImg.color = new Color(1f, 0.5f, 0.1f); // door orange
-            var restartButton = restartRt.gameObject.AddComponent<Button>();
-            RectTransform restartTextRt = CreateUIElement("Label", restartRt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            var restartText = restartTextRt.gameObject.AddComponent<Text>();
-            restartText.font = font;
-            restartText.text = "Restart";
-            restartText.fontSize = 36;
-            restartText.alignment = TextAnchor.MiddleCenter;
-            restartText.color = Color.white;
-            restartText.raycastTarget = false;
+            Button restartButton = MenuButton(completeRt, "RestartButton", "Restart", new Vector2(0f, -90f), font);
 
             completeRt.gameObject.SetActive(false);
+
+            // Start screen: title + Play over a dimmed view of the level (shown on load).
+            RectTransform startRt = CreateUIElement("StartPanel", canvasGo.transform,
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var startImg = startRt.gameObject.AddComponent<Image>();
+            startImg.color = new Color(0f, 0f, 0f, 0.6f);
+            startImg.raycastTarget = false;
+
+            RectTransform titleRt = CreateUIElement("Title", startRt,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(1400f, 240f));
+            var titleText = titleRt.gameObject.AddComponent<Text>();
+            titleText.font = font;
+            titleText.text = "ReBoxed";
+            titleText.fontSize = 150;
+            titleText.fontStyle = FontStyle.Bold;
+            titleText.alignment = TextAnchor.MiddleCenter;
+            titleText.color = Color.white;
+            titleText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            titleText.verticalOverflow = VerticalWrapMode.Overflow;
+            titleText.raycastTarget = false;
+            titleRt.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.9f);
+
+            Button playButton = MenuButton(startRt, "PlayButton", "Play", new Vector2(0f, -90f), font);
+            startRt.gameObject.SetActive(false); // GameUI shows it on load
 
             // Black panel for the fall transition (drawn over everything, hidden until used).
             RectTransform fadeRt = CreateUIElement("FadeOverlay", canvasGo.transform,
@@ -390,11 +402,32 @@ namespace ReBoxed.EditorTools
 
             var gameUI = canvasGo.AddComponent<GameUI>();
             UnityEventTools.AddPersistentListener(restartButton.onClick, gameUI.Restart);
+            UnityEventTools.AddPersistentListener(playButton.onClick, gameUI.Play);
+            SetObjectField(gameUI, "startRoot", startRt.gameObject);
             SetObjectField(gameUI, "crosshair", crossImg);
             SetObjectField(gameUI, "promptText", promptText);
             SetObjectField(gameUI, "completionRoot", completeRt.gameObject);
             SetObjectField(gameUI, "fadeOverlay", fadeRt);
             return gameUI;
+        }
+
+        /// <summary>Orange button (door colour) with a white label, centred at pos.</summary>
+        private static Button MenuButton(Transform parent, string name, string label, Vector2 pos, Font font)
+        {
+            RectTransform rt = CreateUIElement(name, parent,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, new Vector2(320f, 80f));
+            var img = rt.gameObject.AddComponent<Image>();
+            img.color = new Color(1f, 0.5f, 0.1f);
+            var button = rt.gameObject.AddComponent<Button>();
+            RectTransform textRt = CreateUIElement("Label", rt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var text = textRt.gameObject.AddComponent<Text>();
+            text.font = font;
+            text.text = label;
+            text.fontSize = 36;
+            text.alignment = TextAnchor.MiddleCenter;
+            text.color = Color.white;
+            text.raycastTarget = false;
+            return button;
         }
 
         private static RectTransform CreateUIElement(string name, Transform parent,

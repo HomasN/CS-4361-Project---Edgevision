@@ -20,6 +20,8 @@ namespace ReBoxed
         [SerializeField] private Graphic crosshair;
         [SerializeField] private Text promptText;
         [SerializeField] private GameObject completionRoot;
+        [Tooltip("Title screen shown when the scene starts (Play hides it).")]
+        [SerializeField] private GameObject startRoot;
         [Tooltip("Full-screen black panel used for the fall transition.")]
         [SerializeField] private RectTransform fadeOverlay;
 
@@ -43,7 +45,7 @@ namespace ReBoxed
         private bool targeting;
         private bool holding;
 
-        /// <summary>True while the win screen is up: the cursor stays free so the Restart button can be clicked.</summary>
+        /// <summary>True while the start or win screen is up: the player is frozen and the cursor stays free for the buttons.</summary>
         public static bool MenuOpen { get; private set; }
 
         private void Awake()
@@ -54,6 +56,15 @@ namespace ReBoxed
             if (fadeOverlay != null)
                 fadeOverlay.gameObject.SetActive(false);
             EnsureEventSystem();
+
+            if (startRoot != null)
+            {
+                startRoot.SetActive(true);
+                SetHudVisible(false);
+                MenuOpen = true;
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
             Refresh();
         }
 
@@ -137,6 +148,23 @@ namespace ReBoxed
                 module = es.gameObject.AddComponent<InputSystemUIInputModule>();
             if (module.actionsAsset == null)
                 module.AssignDefaultActions();
+        }
+
+        /// <summary>Play button: hide the title screen and hand control to the player.</summary>
+        public void Play()
+        {
+            if (startRoot != null)
+                startRoot.SetActive(false);
+            SetHudVisible(true);
+            MenuOpen = false;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+
+        private void SetHudVisible(bool visible)
+        {
+            if (crosshair != null) crosshair.gameObject.SetActive(visible);
+            if (promptText != null) promptText.gameObject.SetActive(visible);
         }
 
         /// <summary>Restart button: reload the scene from the beginning.</summary>
