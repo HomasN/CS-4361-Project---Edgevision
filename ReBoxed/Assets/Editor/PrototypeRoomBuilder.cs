@@ -324,19 +324,6 @@ namespace ReBoxed.EditorTools
             crossImg.color = new Color(1f, 1f, 1f, 0.85f);
             crossImg.raycastTarget = false;
 
-            // Prompt line at the bottom.
-            RectTransform promptRt = CreateUIElement("PromptText", canvasGo.transform,
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(1000f, 90f));
-            var promptText = promptRt.gameObject.AddComponent<Text>();
-            promptText.font = font;
-            promptText.fontSize = 20;
-            promptText.alignment = TextAnchor.MiddleCenter;
-            promptText.color = Color.white;
-            promptText.horizontalOverflow = HorizontalWrapMode.Overflow;
-            promptText.verticalOverflow = VerticalWrapMode.Overflow;
-            promptText.raycastTarget = false;
-            promptRt.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.8f);
-
             // Completion overlay (hidden until GoalTrigger fires).
             RectTransform completeRt = CreateUIElement("CompletionPanel", canvasGo.transform,
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -405,7 +392,6 @@ namespace ReBoxed.EditorTools
             UnityEventTools.AddPersistentListener(playButton.onClick, gameUI.Play);
             SetObjectField(gameUI, "startRoot", startRt.gameObject);
             SetObjectField(gameUI, "crosshair", crossImg);
-            SetObjectField(gameUI, "promptText", promptText);
             SetObjectField(gameUI, "completionRoot", completeRt.gameObject);
             SetObjectField(gameUI, "fadeOverlay", fadeRt);
             return gameUI;
