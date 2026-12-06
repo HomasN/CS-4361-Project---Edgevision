@@ -369,8 +369,6 @@ namespace ReBoxed.EditorTools
 
             WallWithDoor(root, "WallSouth", false, L6MinZ - T, L6MinZ, minX, maxX, y, L6CeilingY,
                          L6ExitX, L6ExitY, LevelDoor.OpenMode.Button, player, new[] { a, b });
-            WallArrowUp(root, "DoorArrow", new Vector3(L6ExitX, 0f, L6MinZ), Vector3.forward,
-                        top + 0.3f, L6ExitY - 0.4f, 1.2f, 0.45f);
 
             ObjectGrabbable plank = GrabbablePlank(NonCubeBox, "Box_Plank", root, new Vector3(L6ExitX - 2f, y, L6MaxZ - 3f),
                                                    new Vector3(3f, 0.15f, 1.2f), grabbableLayer);

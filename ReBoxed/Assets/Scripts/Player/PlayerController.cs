@@ -89,6 +89,8 @@ namespace ReBoxed
         private void Update()
         {
             HandleCursor();
+            if (GameUI.MenuOpen)
+                return; // game won: the player stays put, only the Restart button works
             HandleLook();
             HandleMove();
         }

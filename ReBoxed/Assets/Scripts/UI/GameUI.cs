@@ -38,7 +38,7 @@ namespace ReBoxed
         [TextArea]
         [SerializeField] private string targetPrompt = "LMB: grab";
         [TextArea]
-        [SerializeField] private string holdingPrompt = "Aim at a surface: the object moves there and resizes\nRMB + mouse: rotate (left/right turns, up/down tilts) · LMB: let go";
+        [SerializeField] private string holdingPrompt = "Aim at a surface: the object moves there and resizes\nRMB + mouse: rotate (left/right turns or up/down tilts, one at a time) · LMB: let go";
 
         private bool targeting;
         private bool holding;

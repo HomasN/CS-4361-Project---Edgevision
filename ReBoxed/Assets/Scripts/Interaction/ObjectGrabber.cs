@@ -64,6 +64,12 @@ namespace ReBoxed
         [Header("Rotation")]
         [Tooltip("Degrees per unit of mouse delta while right click is held (X turns, Y tilts).")]
         [SerializeField] private float rotateSensitivity = 0.3f;
+        [Tooltip("Mouse movement (in delta units) before a right-click drag locks to turning or tilting.")]
+        [SerializeField] private float axisLockThreshold = 3f;
+
+        private enum RotateAxis { None, Turn, Tilt }
+        private RotateAxis rotateAxis;
+        private Vector2 rotateDragTotal;
 
         private InputAction attackAction;
         private InputAction lookAction;
@@ -155,14 +161,38 @@ namespace ReBoxed
             else
             {
                 if (IsRotating)
+                    RotateHeld();
+                else
                 {
-                    // Mouse X spins about the world vertical axis; mouse Y tilts
-                    // forward / back about the player's right axis (e.g. a plank into a ramp).
-                    Vector2 d = lookAction != null ? lookAction.ReadValue<Vector2>() : Mouse.current.delta.ReadValue();
-                    yawRelativeRotation = Quaternion.Euler(0f, d.x * rotateSensitivity, 0f) * yawRelativeRotation;
-                    yawRelativeRotation = Quaternion.AngleAxis(d.y * rotateSensitivity, Vector3.right) * yawRelativeRotation;
+                    rotateAxis = RotateAxis.None;
+                    rotateDragTotal = Vector2.zero;
                 }
             }
+        }
+
+        /// <summary>
+        /// Right-click drag rotates the held object about ONE axis at a time:
+        /// the first clear mouse direction picks it (left/right = turn about the
+        /// world vertical, up/down = tilt about the player's right axis) and it
+        /// stays locked until right click is released.
+        /// </summary>
+        private void RotateHeld()
+        {
+            Vector2 d = lookAction != null ? lookAction.ReadValue<Vector2>() : Mouse.current.delta.ReadValue();
+
+            if (rotateAxis == RotateAxis.None)
+            {
+                rotateDragTotal += d;
+                if (rotateDragTotal.magnitude < axisLockThreshold)
+                    return;
+                rotateAxis = Mathf.Abs(rotateDragTotal.x) >= Mathf.Abs(rotateDragTotal.y) ? RotateAxis.Turn : RotateAxis.Tilt;
+                d = rotateDragTotal; // don't lose the movement used to decide
+            }
+
+            if (rotateAxis == RotateAxis.Turn)
+                yawRelativeRotation = Quaternion.Euler(0f, d.x * rotateSensitivity, 0f) * yawRelativeRotation;
+            else
+                yawRelativeRotation = Quaternion.AngleAxis(d.y * rotateSensitivity, Vector3.right) * yawRelativeRotation;
         }
 
         private bool GrabPressedThisFrame()
