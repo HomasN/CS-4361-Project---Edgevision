@@ -43,18 +43,17 @@ namespace ReBoxed.EditorTools
     ///   opens while BOTH buttons are pressed: weigh them down with two boxes and
     ///   grow the third into a step to climb up to the door.
     ///
-    /// LEVEL 6  (grand finale: 40 x 40 m, 20 m tall, south of Level 5)
-    ///   Platforms ("pillars") stand in a bottomless black pit. Full-height walls
-    ///   form a square spiral, so the plank can never be made long enough to skip
-    ///   ahead: carry it from gap to gap (5 gaps, 4.5-6 m) as you snake inward.
-    ///   At the centre the plank must span the final gap between two pillars with
-    ///   red buttons, which opens the exit door 3 m up the central tower. The step
-    ///   box waits on the last pillar: put it on the bridge, grow it, climb in.
-    ///   A box that falls comes back on the pillar you last stood on; falling
-    ///   yourself (black wipe) restarts the level from its entrance.
+    /// LEVEL 6  (grand finale, 11 x 26 m, south of Level 5, ceiling y 14)
+    ///   1. A deep chasm splits the room: stretch the wide plank across it as a bridge.
+    ///   2. Tilt the plank (scroll wheel) into a ramp up the 2.2 m blue ledge.
+    ///   3. A second chasm: lay the plank across it so its ends rest on BOTH red
+    ///      buttons (one each side). That opens the exit door 3 m up the far wall.
+    ///   4. Put the last box on the bridge / shelf, grow it into a step, climb out.
+    ///   The chasms are deep white shafts fading into black fog. Falling in (black
+    ///   wipe) restarts the level; a box that falls comes back on the platform
+    ///   you last stood on.
     ///
-    /// WIN ROOM: inside the central tower. Walking in shows "YOU WIN!" with a
-    ///   Restart button. Fireworks, sparkles and a cake.
+    /// WIN ROOM: walking in shows "YOU WIN!" with a Restart button. Fireworks, sparkles and a cake.
     ///
     /// Every doorway has an invisible barrier that stops boxes but not the
     /// player, so boxes can't be carried between rooms.
@@ -92,17 +91,18 @@ namespace ReBoxed.EditorTools
         private const float L5MaxZ = L4MinZ - T, L5MinZ = L5MaxZ - 12f;  // level 5 interior: 11 x 12 m (same x as level 4)
         private const float L5FloorY = LedgeHeight - 4.8f;                // exit door 4.8 m above the pit floor
         private const float L5ExitX = 38.5f;
-        // Level 6: square room centred on (L6CX, L6CZ); layout is written in
-        // local coordinates u = x - L6CX (east), v = z - L6CZ (north).
-        private const float L6Half = 20f;                                 // room interior: 40 x 40 m
-        private const float L6CX = L5ExitX, L6CZ = L5MinZ - T - L6Half;   // entrance in the middle of the north wall
-        private const float L6CeilingY = 22f;
-        private const float L6PitBottom = LedgeHeight - 100f;            // never seen: everything below the walkway is black
-        private const float L6Ring = 12f;                                 // spiral wall between the outer and inner lanes
-        private const float L6Tower = 4f;                                 // central tower (win room) half size
-        private const float L6ExitY = LedgeHeight + 3f;                   // exit door sill, 3 m above the final bridge
-        private const float L6ExitV = -1f;                                // exit door centre (v) on the tower's west wall
-        private const float WinCeilingY = L6ExitY + 7f;
+        // Level 6 (same x as levels 4/5), listed north to south.
+        private const float L6MaxZ = L5MinZ - T;                         // entrance (Level 5's exit)
+        private const float L6Gap1N = L6MaxZ - 6f, L6Gap1S = L6Gap1N - 4f; // chasm 1: 4 m
+        private const float L6LedgeN = L6Gap1S - 4.5f;                     // floor between chasm 1 and the ledge
+        private const float L6Gap2N = L6LedgeN - 6f, L6Gap2S = L6Gap2N - 3f; // ledge top, then chasm 2: 3 m
+        private const float L6MinZ = L6Gap2S - 2.5f;                       // shelf with the second button
+        private const float L6LedgeTop = LedgeHeight + 2.2f;               // too high to jump onto
+        private const float L6ExitY = L6LedgeTop + 3f;                     // exit door sill, 3 m above the shelf
+        private const float L6ChasmBottom = LedgeHeight - 60f;             // deep: the bottom is lost in black fog
+        private const float L6CeilingY = 14f;
+        private const float L6ExitX = 38.5f;
+        private const float WinRoomDepth = 10f;
         private const string BarrierLayerName = "DoorBarrier";
         private static int barrierLayer;
 
@@ -313,142 +313,85 @@ namespace ReBoxed.EditorTools
             GrabbableBox(CubeBox, "Box_C", root, new Vector3(L5ExitX + 1f, y, L5MaxZ - 7f), 40f, 1.0f, grabbableLayer);
         }
 
-        private static Vector3 L6(float u, float y, float v) => new Vector3(L6CX + u, y, L6CZ + v);
-
-        /// <summary>Level 6 wall: black below the walkway (the pit), white grid above.</summary>
-        private static void L6Wall(Transform parent, string name, float u0, float u1, float v0, float v1,
-                                   float top = L6CeilingY)
-        {
-            Box(parent, name + "_Pit", L6(u0, L6PitBottom, v0), L6(u1, LedgeHeight, v1), voidMat);
-            Box(parent, name, L6(u0, LedgeHeight, v0), L6(u1, top, v1), wallMat);
-        }
-
-        /// <summary>Level 6 platform: a black column out of the pit with a walkable top. Returns the top's collider.</summary>
-        private static Collider L6Platform(Transform parent, string name, float u0, float u1, float v0, float v1,
-                                           Material topMat = null)
-        {
-            float y = LedgeHeight;
-            Box(parent, name + "_Column", L6(u0, L6PitBottom, v0), L6(u1, y - T, v1), voidMat);
-            return Box(parent, name, L6(u0, y - T, v0), L6(u1, y, v1), topMat != null ? topMat : floorMat).GetComponent<Collider>();
-        }
-
         /// <summary>
-        /// Level 6, the grand finale. A square spiral of full-height walls inside
-        /// a 40 x 40 m room over a bottomless pit. The walkway is broken by gaps
-        /// the plank must bridge, one per straight run so a huge plank can't skip
-        /// ahead. Path (u east, v north): enter mid north -> east -> down the east
-        /// side (gap 1) -> along the south (gap 2) -> up the west (gap 3) -> through
-        /// the opening into the inner lane -> east (gap 4) -> down -> west (gap 5)
-        /// -> up to the final gap beside the tower door.
+        /// Level 6, the grand finale: bridge a chasm with the plank, tilt it into a
+        /// ramp up the ledge, lay it across a second chasm onto two buttons, then
+        /// grow the last box into a step up to the exit. Falling restarts the level.
         /// </summary>
         private static void BuildLevel6(Transform player, int grabbableLayer, Material buttonBaseMat, Material buttonRedMat,
                                         GameUI gameUI)
         {
             Transform root = Group(null, "Level6");
-            float y = LedgeHeight, h = L6Half, R = L6Ring, tw = L6Tower, ht = T / 2f;
-            float ri = R - ht, ro = R + ht;       // spiral wall faces
-            float ti = tw - ht, to = tw + ht;     // tower wall faces
+            float y = LedgeHeight, top = L6LedgeTop, bottom = L6ChasmBottom;
+            float minX = L4MinX - T, maxX = L4MaxX + T, x0 = L4MinX, x1 = L4MaxX;
 
-            // ---- outer shell. The north wall around the entrance is Level 5's south wall (u -6..6, y -2.4..7).
-            Transform shell = Group(root, "Shell");
-            float l5 = L4MaxX + T - L6CX;         // half width of Level 5 incl. walls (6)
-            L6Wall(shell, "WallNorth_W", -h - T, -l5, h, h + T);
-            L6Wall(shell, "WallNorth_E", l5, h + T, h, h + T);
-            Box(shell, "WallNorth_Top", L6(-l5, CeilingY, h), L6(l5, L6CeilingY, h + T), wallMat);
-            Box(shell, "WallNorth_Pit", L6(-l5, L6PitBottom, h), L6(l5, L5FloorY - T, h + T), voidMat);
-            L6Wall(shell, "WallSouth", -h - T, h + T, -h - T, -h);
-            L6Wall(shell, "WallWest", -h - T, -h, -h, h);
-            L6Wall(shell, "WallEast", h, h + T, -h, h);
-            Box(shell, "Ceiling", L6(-h - T, L6CeilingY, -h - T), L6(h + T, L6CeilingY + T, h + T), wallMat);
-            Box(shell, "PitBottom", L6(-h, L6PitBottom - T, -h), L6(h, L6PitBottom, h), voidMat);
+            // Shell. The north wall up to y 7 is Level 5's south wall.
+            Box(root, "NorthWallTop", new Vector3(minX, CeilingY, L6MaxZ), new Vector3(maxX, L6CeilingY, L6MaxZ + T), wallMat);
+            Box(root, "Ceiling", new Vector3(minX, L6CeilingY, L6MinZ - T), new Vector3(maxX, L6CeilingY + T, L6MaxZ + T), wallMat);
+            Box(root, "WallWest", new Vector3(minX, bottom, L6MinZ), new Vector3(x0, L6CeilingY, L6MaxZ), wallMat);
+            Box(root, "WallEast", new Vector3(x1, bottom, L6MinZ), new Vector3(maxX, L6CeilingY, L6MaxZ), wallMat);
 
-            // ---- spiral walls (full height: no seeing, or stretching a plank, across lanes).
-            Transform spiral = Group(root, "SpiralWalls");
-            const float openW0 = -11.5f, openW1 = -4.75f; // opening from the outer lane into the inner lane (north side)
-            L6Wall(spiral, "Ring_North_W", -ro, openW0, ri, ro);
-            L6Wall(spiral, "Ring_North_E", openW1, ro, ri, ro);
-            Box(spiral, "Ring_North_Lintel", L6(openW0, y + 4f, ri), L6(openW1, L6CeilingY, ro), wallMat);
-            L6Wall(spiral, "Ring_South", -ro, ro, -ro, -ri);
-            L6Wall(spiral, "Ring_West", -ro, -ri, -ri, ri);
-            L6Wall(spiral, "Ring_East", ri, ro, -ri, ri);
-            L6Wall(spiral, "Divider_Outer", -4.5f, -4f, ro, h);    // ends the outer loop just west of the entrance
-            L6Wall(spiral, "Divider_Inner", -ri, -to, ti, to);     // ends the inner loop just south of its entry
-
-            // ---- central tower (win room inside). Exit door high on its west wall.
-            Transform tower = Group(root, "Tower");
-            L6Wall(tower, "North", -to, to, ti, to);
-            L6Wall(tower, "South", -to, to, -to, -ti);
-            L6Wall(tower, "East", ti, to, -ti, ti);
-            Box(tower, "West_Pit", L6(-to, L6PitBottom, -ti), L6(-ti, y, ti), voidMat);
-
-            // ---- platforms in path order; gaps are left open to the pit.
-            Transform plat = Group(root, "Platforms");
-            var platforms = new List<Collider>
+            // Floors either side of chasm 1, the blue ledge and the blue shelf.
+            // Walkable tops, in path order (the first is the entrance platform).
+            var platforms = new Object[]
             {
-                // A: start (north, east of the outer divider) + down the east side to gap 1.
-                L6Platform(plat, "A_North", -4f, h, ro, h),
-                L6Platform(plat, "A_East", ro, h, 2.5f, ro),
-                // gap 1: east side, v -2.5..2.5 (5 m)
-                // B: rest of the east side + SE corner + south side to gap 2.
-                L6Platform(plat, "B_East", ro, h, -ro, -2.5f),
-                L6Platform(plat, "B_South", 2.75f, h, -h, -ro),
-                // gap 2: south side, u -2.75..2.75 (5.5 m)
-                // C: south side to the SW corner + up the west side to gap 3.
-                L6Platform(plat, "C_South", -h, -2.75f, -h, -ro),
-                L6Platform(plat, "C_West", -h, -ro, -ro, -3f),
-                // gap 3: west side, v -3..3 (6 m)
-                // D: up the west side + NW corner + north side to the divider, and under the opening.
-                L6Platform(plat, "D_West", -h, -ro, 3f, ro),
-                L6Platform(plat, "D_North", -h, -4.5f, ro, h),
-                L6Platform(plat, "D_Opening", openW0, openW1, ri, ro),
-                // E: inner lane entry (NW) + north side to gap 4.
-                L6Platform(plat, "E_North", -ri, 1f, to, ri),
-                // gap 4: inner north side, u 1..5.5 (4.5 m)
-                // F: rest of the north side + down the east side + SE corner to gap 5.
-                L6Platform(plat, "F_North", 5.5f, ri, to, ri),
-                L6Platform(plat, "F_East", to, ri, -ri, to),
-                L6Platform(plat, "F_South", 2.5f, to, -ri, -to),
-                // gap 5: inner south side, u -2.5..2.5 (5 m)
-                // G: last pillar (step box, button) - south side + SW corner + up to the final gap.
-                L6Platform(plat, "G_South", -ri, -2.5f, -ri, -to, ledgeMat),
-                L6Platform(plat, "G_West", -ri, -to, -to, -3.25f, ledgeMat),
-                // final gap: inner west side, v -3.25..1.25 (4.5 m), right beside the tower door
-                // H: button pillar ending at the inner divider.
-                L6Platform(plat, "H_West", -ri, -to, 1.25f, ti, ledgeMat),
+                Box(root, "FloorStart", new Vector3(x0, y - T, L6Gap1N), new Vector3(x1, y, L6MaxZ), floorMat).GetComponent<Collider>(),
+                Box(root, "FloorMiddle", new Vector3(x0, y - T, L6LedgeN), new Vector3(x1, y, L6Gap1S), floorMat).GetComponent<Collider>(),
+                Box(root, "Ledge", new Vector3(x0, y, L6Gap2N), new Vector3(x1, top, L6LedgeN), ledgeMat).GetComponent<Collider>(),
+                Box(root, "Shelf", new Vector3(x0, y, L6MinZ), new Vector3(x1, top, L6Gap2S), ledgeMat).GetComponent<Collider>(),
             };
 
-            // Final gap: one button on each pillar, in line, next to the tower wall.
-            const float bu = -5.9f;
-            PressureButton a = BuildButton(root, L6(bu, y, -4.05f), buttonBaseMat, buttonRedMat);
-            PressureButton b = BuildButton(root, L6(bu, y, 2.5f), buttonBaseMat, buttonRedMat);
-            a.name = "RedButton_South";
-            b.name = "RedButton_North";
+            // Chasms: walls down to a far-off bottom (boxes that fall in respawn).
+            Transform chasms = Group(root, "Chasms");
+            Box(chasms, "Chasm1_North", new Vector3(x0, bottom, L6Gap1N), new Vector3(x1, y - T, L6Gap1N + T), wallMat);
+            Box(chasms, "Chasm1_South", new Vector3(x0, bottom, L6Gap1S - T), new Vector3(x1, y - T, L6Gap1S), wallMat);
+            Box(chasms, "Chasm1_Bottom", new Vector3(x0, bottom - T, L6Gap1S), new Vector3(x1, bottom, L6Gap1N), voidMat);
+            PitFog(chasms, "Chasm1_Fog", x0, x1, L6Gap1S, L6Gap1N, y - 2f, bottom);
+            Box(chasms, "Chasm2_North", new Vector3(x0, bottom, L6Gap2N), new Vector3(x1, y, L6Gap2N + T), wallMat);
+            Box(chasms, "Chasm2_South", new Vector3(x0, bottom, L6Gap2S - T), new Vector3(x1, y, L6Gap2S), wallMat);
+            Box(chasms, "Chasm2_Bottom", new Vector3(x0, bottom - T, L6Gap2S), new Vector3(x1, bottom, L6Gap2N), voidMat);
+            PitFog(chasms, "Chasm2_Fog", x0, x1, L6Gap2S, L6Gap2N, y - 2f, bottom);
 
-            WallWithDoor(tower, "West", true, L6CX - to, L6CX - ti, L6CZ - ti, L6CZ + ti, y, L6CeilingY,
-                         L6CZ + L6ExitV, L6ExitY, LevelDoor.OpenMode.Button, player, new[] { a, b });
-            WallArrowUp(tower, "DoorArrow", L6(-to, 0f, L6ExitV), Vector3.left, y + 0.3f, L6ExitY - 0.4f, 1.2f, 0.45f);
+            // One button each side of chasm 2: only a plank spanning the gap presses both.
+            PressureButton a = BuildButton(root, new Vector3(L6ExitX, top, L6Gap2N + 0.8f), buttonBaseMat, buttonRedMat);
+            PressureButton b = BuildButton(root, new Vector3(L6ExitX, top, L6Gap2S - 0.8f), buttonBaseMat, buttonRedMat);
+            a.name = "RedButton_Ledge";
+            b.name = "RedButton_Shelf";
 
-            ObjectGrabbable plank = GrabbablePlank(NonCubeBox, "Box_Plank", root, L6(8f, y, 16f),
+            WallWithDoor(root, "WallSouth", false, L6MinZ - T, L6MinZ, minX, maxX, y, L6CeilingY,
+                         L6ExitX, L6ExitY, LevelDoor.OpenMode.Button, player, new[] { a, b });
+            WallArrowUp(root, "DoorArrow", new Vector3(L6ExitX, 0f, L6MinZ), Vector3.forward,
+                        top + 0.3f, L6ExitY - 0.4f, 1.2f, 0.45f);
+
+            ObjectGrabbable plank = GrabbablePlank(NonCubeBox, "Box_Plank", root, new Vector3(L6ExitX - 2f, y, L6MaxZ - 3f),
                                                    new Vector3(3f, 0.15f, 1.2f), grabbableLayer);
-            ObjectGrabbable step = GrabbableBox(CubeBox, "Box_Step", root, L6(-8f, y, -8f), 25f, 1.0f, grabbableLayer);
+            ObjectGrabbable step = GrabbableBox(CubeBox, "Box_Step", root, new Vector3(x0 + 2f, top, L6LedgeN - 2.5f),
+                                                25f, 1.0f, grabbableLayer);
 
-            // ---- the pit: falling boxes come back to you, falling yourself restarts the level.
-            var entrance = new GameObject("PlayerRespawn").transform;
-            entrance.SetParent(root, false);
-            entrance.SetPositionAndRotation(L6(0f, y + 0.1f, h - 1.5f), Quaternion.Euler(0f, 180f, 0f));
+            // The pit: falling restarts the level (black wipe); a fallen box comes back to you.
+            var respawn = new GameObject("PlayerRespawn").transform;
+            respawn.SetParent(root, false);
+            respawn.SetPositionAndRotation(new Vector3(L6ExitX, y + 0.1f, L6MaxZ - 1.5f), Quaternion.Euler(0f, 180f, 0f));
+            var boxes = new Object[] { plank, step };
+            AddPitZone(root, "Pit_Chasm1", new Vector3(x0, bottom, L6Gap1S), new Vector3(x1, y - 4f, L6Gap1N), respawn, gameUI, boxes, platforms);
+            AddPitZone(root, "Pit_Chasm2", new Vector3(x0, bottom, L6Gap2S), new Vector3(x1, y - 4f, L6Gap2N), respawn, gameUI, boxes, platforms);
+        }
 
-            var pitGo = new GameObject("PitZone");
-            pitGo.transform.SetParent(root, false);
-            pitGo.transform.position = L6(0f, (L6PitBottom + y - 3f) / 2f, 0f);
-            var pitCol = pitGo.AddComponent<BoxCollider>();
-            pitCol.size = new Vector3(2f * h, (y - 3f) - L6PitBottom, 2f * h);
-            pitCol.isTrigger = true;
-            var pit = pitGo.AddComponent<PitZone>();
+        private static void AddPitZone(Transform parent, string name, Vector3 min, Vector3 max, Transform entrance,
+                                       GameUI gameUI, Object[] boxes, Object[] platforms)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = (min + max) / 2f;
+            var col = go.AddComponent<BoxCollider>();
+            col.size = max - min;
+            col.isTrigger = true;
+            var pit = go.AddComponent<PitZone>();
             var so = new SerializedObject(pit);
             so.FindProperty("entrance").objectReferenceValue = entrance;
             so.FindProperty("ui").objectReferenceValue = gameUI;
-            SetArray(so.FindProperty("boxes"), new Object[] { plank, step });
-            SetArray(so.FindProperty("platforms"), platforms.ToArray());
+            SetArray(so.FindProperty("boxes"), boxes);
+            SetArray(so.FindProperty("platforms"), platforms);
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -460,37 +403,67 @@ namespace ReBoxed.EditorTools
         }
 
         /// <summary>
-        /// Congratulation room inside Level 6's central tower, entered through the
-        /// exit door: walking in shows "YOU WIN!" and the Restart button.
-        /// Fireworks, sparkles and a cake.
+        /// Black fog filling a shaft: stacked see-through black layers (no colliders),
+        /// so the white walls fade into darkness and the bottom is never seen.
+        /// </summary>
+        private static void PitFog(Transform parent, string name, float x0, float x1, float z0, float z1,
+                                   float topY, float bottomY)
+        {
+            Material fog = FogMaterial();
+            Transform group = Group(parent, name);
+            const float spacing = 2.5f;
+            int i = 0;
+            for (float fy = topY; fy > bottomY + 0.5f; fy -= spacing, i++)
+            {
+                GameObject q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                q.name = "FogLayer_" + i;
+                Object.DestroyImmediate(q.GetComponent<Collider>());
+                q.transform.SetParent(group, false);
+                q.transform.SetPositionAndRotation(new Vector3((x0 + x1) / 2f, fy, (z0 + z1) / 2f), Quaternion.Euler(90f, 0f, 0f)); // faces up
+                q.transform.localScale = new Vector3(x1 - x0, z1 - z0, 1f);
+                var mr = q.GetComponent<MeshRenderer>();
+                mr.sharedMaterial = fog;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+            }
+        }
+
+        /// <summary>
+        /// Congratulation room behind Level 6's exit: entering it shows "YOU WIN!"
+        /// and the Restart button. Fireworks, sparkles and a cake.
         /// </summary>
         private static void BuildWinRoom(GameUI gameUI)
         {
             Transform root = Group(null, "WinRoom");
-            float y = L6ExitY, ti = L6Tower - T / 2f;
+            float y = L6ExitY, top = L6CeilingY;
+            float minX = L4MinX - T, maxX = L4MaxX + T, x0 = L4MinX, x1 = L4MaxX;
+            float z1 = L6MinZ - T, z0 = z1 - WinRoomDepth;  // north wall is Level 6's south wall
+            float cx = (x0 + x1) / 2f, cz = (z0 + z1) / 2f;
 
-            Box(root, "Floor", L6(-ti, y - T, -ti), L6(ti, y, ti), floorMat);
-            Box(root, "Ceiling", L6(-ti, WinCeilingY, -ti), L6(ti, WinCeilingY + T, ti), wallMat);
+            Box(root, "Floor", new Vector3(minX, y - T, z0 - T), new Vector3(maxX, y, z1), floorMat);
+            Box(root, "Ceiling", new Vector3(minX, top, z0 - T), new Vector3(maxX, top + T, z1), wallMat);
+            Box(root, "WallWest", new Vector3(minX, y, z0), new Vector3(x0, top, z1), wallMat);
+            Box(root, "WallEast", new Vector3(x1, y, z0), new Vector3(maxX, top, z1), wallMat);
+            Box(root, "WallSouth", new Vector3(minX, y, z0 - T), new Vector3(maxX, top, z0), wallMat);
 
-            // Walking in (past the doorway) wins the game.
+            // Walking in wins the game.
             var goal = new GameObject("WinTrigger");
             goal.transform.SetParent(root, false);
-            goal.transform.position = L6(0.5f, y + 1.5f, 0f);
+            goal.transform.position = new Vector3(cx, y + 1.5f, (z0 + z1 - 1.5f) / 2f);
             var goalCol = goal.AddComponent<BoxCollider>();
-            goalCol.size = new Vector3(2f * ti - 1f, 3f, 2f * ti);
+            goalCol.size = new Vector3(x1 - x0, 3f, (z1 - 1.5f) - z0);
             goalCol.isTrigger = true;
             var goalTrigger = goal.AddComponent<GoalTrigger>();
             PrototypeRoomBuilder.SetObjectField(goalTrigger, "ui", gameUI);
 
-            BuildCake(root, L6(0.8f, y, 0f));
+            BuildCake(root, new Vector3(cx, y, cz - 1f));
 
             Material sparkMat = SparkleMaterial();
-            float c = ti - 0.8f;
-            Fireworks(root, "Fireworks_NW", L6(-c, y, c), sparkMat, 0f);
-            Fireworks(root, "Fireworks_NE", L6(c, y, c), sparkMat, 0.6f);
-            Fireworks(root, "Fireworks_SW", L6(-c, y, -c), sparkMat, 1.1f);
-            Fireworks(root, "Fireworks_SE", L6(c, y, -c), sparkMat, 0.3f);
-            Sparkles(root, L6(0.8f, y + 1.6f, 0f), sparkMat);
+            Fireworks(root, "Fireworks_NW", new Vector3(x0 + 1.5f, y, z1 - 2f), sparkMat, 0f);
+            Fireworks(root, "Fireworks_NE", new Vector3(x1 - 1.5f, y, z1 - 2f), sparkMat, 0.6f);
+            Fireworks(root, "Fireworks_SW", new Vector3(x0 + 1.5f, y, z0 + 1.5f), sparkMat, 1.1f);
+            Fireworks(root, "Fireworks_SE", new Vector3(x1 - 1.5f, y, z0 + 1.5f), sparkMat, 0.3f);
+            Sparkles(root, new Vector3(cx, y + 1.6f, cz - 1f), sparkMat);
         }
 
         /// <summary>Two-tier cake on a round table, with lit candles (all primitives).</summary>
@@ -578,6 +551,28 @@ namespace ReBoxed.EditorTools
             if (shader == null) return PrototypeRoomBuilder.CreateMaterial("M_Void", Color.black);
             var mat = new Material(shader) { name = "M_Void" };
             mat.SetColor("_BaseColor", Color.black);
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+
+        /// <summary>See-through black (URP Unlit, alpha blended) for the pit fog layers.</summary>
+        private static Material FogMaterial()
+        {
+            string path = PrototypeRoomBuilder.MaterialsFolder + "/M_PitFog.mat";
+            Material existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (existing != null) return existing;
+            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+            var mat = new Material(shader != null ? shader : Shader.Find("Unlit/Transparent")) { name = "M_PitFog" };
+            mat.SetColor("_BaseColor", new Color(0f, 0f, 0f, 0.15f));
+            mat.SetFloat("_Surface", 1f); // transparent
+            mat.SetFloat("_Blend", 0f);   // alpha
+            mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            mat.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            mat.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            mat.SetFloat("_ZWrite", 0f);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
             AssetDatabase.CreateAsset(mat, path);
             return mat;
         }
@@ -1040,17 +1035,10 @@ namespace ReBoxed.EditorTools
             CeilingLight(lights, "L4_Light", new Vector3((L4MinX + L4MaxX) / 2f, CeilingY, (L4MinZ + L4MaxZ) / 2f), big, 14f, castShadows: false);
             CeilingLight(lights, "L5_Light", new Vector3((L4MinX + L4MaxX) / 2f, CeilingY, (L5MinZ + L5MaxZ) / 2f), big, 20f, castShadows: false);
             // No shadows on the later lights: keeps the shadow atlas from overflowing.
-            // Level 6: one light over each corner / side of both lanes (tall room: bright, long range).
-            float outer = (L6Half + L6Ring) / 2f, inner = (L6Ring + L6Tower) / 2f;
-            for (int i = 0; i < 8; i++)
-            {
-                float ang = i * Mathf.PI / 4f;
-                float sx = Mathf.Round(Mathf.Cos(ang)), sz = Mathf.Round(Mathf.Sin(ang));
-                CeilingLight(lights, "L6_Outer_" + i, L6(sx * outer, L6CeilingY, sz * outer), big, 32f, castShadows: false, intensity: 25f);
-                if (i % 2 == 1)
-                    CeilingLight(lights, "L6_Inner_" + i, L6(sx * inner, L6CeilingY, sz * inner), big, 30f, castShadows: false, intensity: 20f);
-            }
-            CeilingLight(lights, "Win_Light", L6(0f, WinCeilingY, 0f), small, 12f, castShadows: false, intensity: 4f);
+            float l6x = (L4MinX + L4MaxX) / 2f;
+            CeilingLight(lights, "L6_Light_A", new Vector3(l6x, L6CeilingY, (L6MaxZ + L6Gap1S) / 2f), big, 24f, castShadows: false);
+            CeilingLight(lights, "L6_Light_B", new Vector3(l6x, L6CeilingY, (L6LedgeN + L6MinZ) / 2f), big, 24f, castShadows: false);
+            CeilingLight(lights, "Win_Light", new Vector3(l6x, L6CeilingY, L6MinZ - T - WinRoomDepth / 2f), small, 16f, castShadows: false);
 
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
