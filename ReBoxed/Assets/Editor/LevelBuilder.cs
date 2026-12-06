@@ -14,7 +14,7 @@ namespace ReBoxed.EditorTools
     ///
     /// LOOK
     ///   Grid textures are generated with GridBox Architect Lite (1 m cells):
-    ///   walls blue (#0074D4) with white lines, ceilings white with black lines, floors dark gray with
+    ///   walls + ceiling white with black lines, floors dark gray with
     ///   white lines. Every surface is a box
     ///   mesh whose UVs are baked in WORLD metres, so the grid is always 1 m
     ///   and lines up across neighbouring surfaces. Grabbable objects are
@@ -110,7 +110,7 @@ namespace ReBoxed.EditorTools
         private const string BarrierLayerName = "DoorBarrier";
         private static int barrierLayer;
 
-        private static Material wallMat, ceilingMat, floorMat, doorMat, lightPanelMat, voidMat;
+        private static Material wallMat, floorMat, doorMat, lightPanelMat, voidMat;
         private static Mesh meshContainer; // main asset that baked meshes are added to
 
         [MenuItem("ReBoxed/Build Levels")]
@@ -127,8 +127,7 @@ namespace ReBoxed.EditorTools
             barrierLayer = LayerMask.NameToLayer(BarrierLayerName);
             int grabbableLayer = LayerMask.NameToLayer(PrototypeRoomBuilder.GrabbableLayerName);
 
-            wallMat = GridMaterial("M_Grid_Wall", new Color(0f, 116f / 255f, 212f / 255f), Color.white);            // #0074D4 blue with white grid
-            ceilingMat = GridMaterial("M_Grid_Ceiling", new Color(0.97f, 0.97f, 0.97f), new Color(0.05f, 0.05f, 0.05f)); // white with black grid
+            wallMat = GridMaterial("M_Grid_Wall", new Color(0.97f, 0.97f, 0.97f), new Color(0.05f, 0.05f, 0.05f));  // white with black grid
             floorMat = GridMaterial("M_Grid_Floor", new Color(0.22f, 0.22f, 0.23f), new Color(0.95f, 0.95f, 0.95f)); // dark gray with white grid
             doorMat = PrototypeRoomBuilder.CreateMaterial("M_DoorOrange", new Color(1f, 0.5f, 0.1f));
             voidMat = VoidMaterial();
@@ -175,7 +174,7 @@ namespace ReBoxed.EditorTools
             float y = L1FloorY;
 
             Box(root, "Floor", new Vector3(minX, y - T, -HalfWidth - T), new Vector3(maxX, y, HalfWidth + T), floorMat);
-            Box(root, "Ceiling", new Vector3(minX, CeilingY, -HalfWidth - T), new Vector3(maxX, CeilingY + T, HalfWidth + T), ceilingMat);
+            Box(root, "Ceiling", new Vector3(minX, CeilingY, -HalfWidth - T), new Vector3(maxX, CeilingY + T, HalfWidth + T), wallMat);
             Box(root, "WallNorth", new Vector3(minX, y, HalfWidth), new Vector3(maxX, CeilingY, HalfWidth + T), wallMat);
             Box(root, "WallSouth", new Vector3(minX, y, -HalfWidth - T), new Vector3(maxX, CeilingY, -HalfWidth), wallMat);
             Box(root, "WallWest", new Vector3(minX, y, -HalfWidth), new Vector3(L1MinX, CeilingY, HalfWidth), wallMat);
@@ -201,7 +200,7 @@ namespace ReBoxed.EditorTools
             float maxX = L2MaxX + T;
 
             Box(root, "Floor", new Vector3(L2MinX, y - T, -HalfWidth - T), new Vector3(maxX, y, HalfWidth + T), floorMat);
-            Box(root, "Ceiling", new Vector3(L2MinX, CeilingY, -HalfWidth - T), new Vector3(maxX, CeilingY + T, HalfWidth + T), ceilingMat);
+            Box(root, "Ceiling", new Vector3(L2MinX, CeilingY, -HalfWidth - T), new Vector3(maxX, CeilingY + T, HalfWidth + T), wallMat);
             Box(root, "WallNorth", new Vector3(L2MinX, y, HalfWidth), new Vector3(maxX, CeilingY, HalfWidth + T), wallMat);
             Box(root, "WallSouth", new Vector3(L2MinX, y, -HalfWidth - T), new Vector3(maxX, CeilingY, -HalfWidth), wallMat);
             // West wall is Level 1's east wall.
@@ -226,7 +225,7 @@ namespace ReBoxed.EditorTools
             float maxX = L3MaxX + T;
 
             Box(root, "Floor", new Vector3(L3MinX, y - T, -hw - T), new Vector3(maxX, y, hw + T), floorMat);
-            Box(root, "Ceiling", new Vector3(L3MinX, CeilingY, -hw - T), new Vector3(maxX, CeilingY + T, hw + T), ceilingMat);
+            Box(root, "Ceiling", new Vector3(L3MinX, CeilingY, -hw - T), new Vector3(maxX, CeilingY + T, hw + T), wallMat);
             Box(root, "WallNorth", new Vector3(L3MinX, y, hw), new Vector3(maxX, CeilingY, hw + T), wallMat);
             Box(root, "WallEast", new Vector3(L3MaxX, y, -hw), new Vector3(maxX, CeilingY, hw), wallMat);
             // West wall is Level 2's east wall.
@@ -257,7 +256,7 @@ namespace ReBoxed.EditorTools
             float y = LedgeHeight, minX = L4MinX - T, maxX = L4MaxX + T;
 
             Box(root, "Floor", new Vector3(minX, y - T, L4MinZ), new Vector3(maxX, y, L4MaxZ), floorMat);
-            Box(root, "Ceiling", new Vector3(minX, CeilingY, L4MinZ), new Vector3(maxX, CeilingY + T, L4MaxZ), ceilingMat);
+            Box(root, "Ceiling", new Vector3(minX, CeilingY, L4MinZ), new Vector3(maxX, CeilingY + T, L4MaxZ), wallMat);
             Box(root, "WallWest", new Vector3(minX, y, L4MinZ), new Vector3(L4MinX, CeilingY, L4MaxZ), wallMat);
             // North wall is Level 3's south wall.
 
@@ -274,7 +273,7 @@ namespace ReBoxed.EditorTools
             Transform tunnel = Group(root, "ButtonTunnel");
             float tunnelEnd = L4MaxX + HoleDepth;
             Box(tunnel, "Floor", new Vector3(maxX, hole0 - T, hz - h - T), new Vector3(tunnelEnd + T, hole0, hz + h + T), floorMat);
-            Box(tunnel, "Ceiling", new Vector3(maxX, hole1, hz - h - T), new Vector3(tunnelEnd + T, hole1 + T, hz + h + T), ceilingMat);
+            Box(tunnel, "Ceiling", new Vector3(maxX, hole1, hz - h - T), new Vector3(tunnelEnd + T, hole1 + T, hz + h + T), wallMat);
             Box(tunnel, "SideSouth", new Vector3(maxX, hole0, hz - h - T), new Vector3(tunnelEnd, hole1, hz - h), wallMat);
             Box(tunnel, "SideNorth", new Vector3(maxX, hole0, hz + h), new Vector3(tunnelEnd, hole1, hz + h + T), wallMat);
             Box(tunnel, "Back", new Vector3(tunnelEnd, hole0, hz - h), new Vector3(tunnelEnd + T, hole1, hz + h), wallMat);
@@ -300,7 +299,7 @@ namespace ReBoxed.EditorTools
             float y = L5FloorY, minX = L4MinX - T, maxX = L4MaxX + T;
 
             Box(root, "Floor", new Vector3(minX, y - T, L5MinZ - T), new Vector3(maxX, y, L5MaxZ), floorMat);
-            Box(root, "Ceiling", new Vector3(minX, CeilingY, L5MinZ - T), new Vector3(maxX, CeilingY + T, L5MaxZ), ceilingMat);
+            Box(root, "Ceiling", new Vector3(minX, CeilingY, L5MinZ - T), new Vector3(maxX, CeilingY + T, L5MaxZ), wallMat);
             Box(root, "WallWest", new Vector3(minX, y, L5MinZ), new Vector3(L4MinX, CeilingY, L5MaxZ), wallMat);
             Box(root, "WallEast", new Vector3(L4MaxX, y, L5MinZ), new Vector3(maxX, CeilingY, L5MaxZ), wallMat);
             // North wall is Level 4's south wall.
@@ -334,7 +333,7 @@ namespace ReBoxed.EditorTools
 
             // Shell. The north wall up to y 7 is Level 5's south wall.
             Box(root, "NorthWallTop", new Vector3(minX, CeilingY, L6MaxZ), new Vector3(maxX, L6CeilingY, L6MaxZ + T), wallMat);
-            Box(root, "Ceiling", new Vector3(minX, L6CeilingY, L6MinZ - T), new Vector3(maxX, L6CeilingY + T, L6MaxZ + T), ceilingMat);
+            Box(root, "Ceiling", new Vector3(minX, L6CeilingY, L6MinZ - T), new Vector3(maxX, L6CeilingY + T, L6MaxZ + T), wallMat);
             Box(root, "WallWest", new Vector3(minX, bottom, L6MinZ), new Vector3(x0, L6CeilingY, L6MaxZ), wallMat);
             Box(root, "WallEast", new Vector3(x1, bottom, L6MinZ), new Vector3(maxX, L6CeilingY, L6MaxZ), wallMat);
 
@@ -349,7 +348,7 @@ namespace ReBoxed.EditorTools
             };
 
             // Low roof over the ledge: limits how far (so how big) a box can be pushed there.
-            Box(root, "LedgeRoof", new Vector3(x0, L6LedgeRoofY, L6Gap2N), new Vector3(x1, L6CeilingY, L6LedgeN), ceilingMat);
+            Box(root, "LedgeRoof", new Vector3(x0, L6LedgeRoofY, L6Gap2N), new Vector3(x1, L6CeilingY, L6LedgeN), wallMat);
 
             // Chasms: walls down to a far-off bottom (boxes that fall in respawn).
             Transform chasms = Group(root, "Chasms");
@@ -450,7 +449,7 @@ namespace ReBoxed.EditorTools
             float cx = (x0 + x1) / 2f, cz = (z0 + z1) / 2f;
 
             Box(root, "Floor", new Vector3(minX, y - T, z0 - T), new Vector3(maxX, y, z1), floorMat);
-            Box(root, "Ceiling", new Vector3(minX, top, z0 - T), new Vector3(maxX, top + T, z1), ceilingMat);
+            Box(root, "Ceiling", new Vector3(minX, top, z0 - T), new Vector3(maxX, top + T, z1), wallMat);
             Box(root, "WallWest", new Vector3(minX, y, z0), new Vector3(x0, top, z1), wallMat);
             Box(root, "WallEast", new Vector3(x1, y, z0), new Vector3(maxX, top, z1), wallMat);
             Box(root, "WallSouth", new Vector3(minX, y, z0 - T), new Vector3(maxX, top, z0), wallMat);
