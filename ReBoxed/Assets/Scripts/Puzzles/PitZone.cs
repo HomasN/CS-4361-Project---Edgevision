@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ReBoxed
@@ -6,8 +7,10 @@ namespace ReBoxed
     /// <summary>
     /// Trigger filling a bottomless pit below the walkway.
     ///
-    ///  - A box that falls in comes back (at its original size) on the platform
-    ///    the player last stood on, so the level can't become unwinnable.
+    ///  - A box that falls in is left to fall a long way (so the player watches it
+    ///    drop into the dark) and only once it is below boxRespawnY does it come
+    ///    back (at its original size) on the platform the player last stood on, so
+    ///    the level can't become unwinnable.
     ///  - The player falling in gets a black wipe (top to bottom, like falling
     ///    into the dark), then the level restarts: boxes go back to where they
     ///    were generated and the player back to the entrance.
@@ -21,6 +24,13 @@ namespace ReBoxed
         [SerializeField] private ObjectGrabbable[] boxes;
         [Tooltip("Walkable platform tops. The first one is the entrance platform.")]
         [SerializeField] private Collider[] platforms;
+        [Tooltip("World height a falling box must drop below before it comes back. Set well below the trigger.")]
+        [SerializeField] private float boxRespawnY = -50f;
+        [Tooltip("A box still falling after this many seconds (e.g. wedged in the shaft) comes back anyway.")]
+        [SerializeField] private float maxBoxFallTime = 6f;
+
+        private readonly Dictionary<ObjectGrabbable, float> fallingBoxes = new Dictionary<ObjectGrabbable, float>();
+        private readonly List<ObjectGrabbable> landed = new List<ObjectGrabbable>();
 
         private PlayerController player;
         private Collider lastPlatform;
@@ -40,6 +50,7 @@ namespace ReBoxed
 
         private void Update()
         {
+            UpdateFallingBoxes();
             if (player == null || falling || platforms == null)
                 return;
             Collider ground = player.GroundCollider;
@@ -58,11 +69,38 @@ namespace ReBoxed
             }
 
             ObjectGrabbable box = other.GetComponentInParent<ObjectGrabbable>();
-            if (box != null && !box.IsHeld && !falling && lastPlatform != null)
+            if (box != null && !box.IsHeld && !falling && !fallingBoxes.ContainsKey(box))
             {
-                Bounds b = lastPlatform.bounds;
-                box.RespawnAt(new Vector3(b.center.x, b.max.y, b.center.z));
+                box.InPit = true; // we handle its respawn, after a long fall
+                fallingBoxes.Add(box, Time.time);
             }
+        }
+
+        private void UpdateFallingBoxes()
+        {
+            if (fallingBoxes.Count == 0)
+                return;
+
+            landed.Clear();
+            foreach (KeyValuePair<ObjectGrabbable, float> entry in fallingBoxes)
+            {
+                ObjectGrabbable box = entry.Key;
+                if (box == null || box.IsHeld || !box.InPit)
+                    landed.Add(box); // picked up, or already reset
+                else if (box.transform.position.y < boxRespawnY || Time.time - entry.Value > maxBoxFallTime)
+                {
+                    if (lastPlatform != null)
+                    {
+                        Bounds b = lastPlatform.bounds;
+                        box.RespawnAt(new Vector3(b.center.x, b.max.y, b.center.z));
+                    }
+                    else
+                        box.Respawn();
+                    landed.Add(box);
+                }
+            }
+            foreach (ObjectGrabbable box in landed)
+                fallingBoxes.Remove(box);
         }
 
         private IEnumerator PlayerFell(PlayerController pc)
@@ -81,6 +119,7 @@ namespace ReBoxed
             if (grabber != null)
                 grabber.Release();
 
+            fallingBoxes.Clear();
             if (boxes != null)
                 foreach (ObjectGrabbable box in boxes)
                     if (box != null)

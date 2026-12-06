@@ -397,6 +397,7 @@ namespace ReBoxed.EditorTools
             var so = new SerializedObject(pit);
             so.FindProperty("entrance").objectReferenceValue = entrance;
             so.FindProperty("ui").objectReferenceValue = gameUI;
+            so.FindProperty("boxRespawnY").floatValue = LedgeHeight - 50f; // ~3 s of falling into the fog (bottom is 60 m down)
             SetArray(so.FindProperty("boxes"), boxes);
             SetArray(so.FindProperty("platforms"), platforms);
             so.ApplyModifiedPropertiesWithoutUndo();

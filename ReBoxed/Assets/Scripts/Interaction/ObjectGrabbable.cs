@@ -35,6 +35,9 @@ namespace ReBoxed
 
         public bool IsHeld { get; private set; }
 
+        /// <summary>Set while a PitZone is tracking this object's fall: it handles the respawn instead.</summary>
+        public bool InPit { get; set; }
+
         private Collider[] colliders;
         private bool[] colliderWasEnabled;
         private Transform[] layerTransforms;
@@ -77,13 +80,14 @@ namespace ReBoxed
 
         private void FixedUpdate()
         {
-            if (!IsHeld && transform.position.y < spawnWorldY - respawnDepthBelowSpawn)
+            if (!IsHeld && !InPit && transform.position.y < spawnWorldY - respawnDepthBelowSpawn)
                 Respawn();
         }
 
         /// <summary>Put the object back where, and at the size, it was generated.</summary>
         public void Respawn()
         {
+            InPit = false;
             if (!Body.isKinematic)
             {
                 Body.linearVelocity = Vector3.zero;

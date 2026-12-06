@@ -30,6 +30,15 @@ namespace ReBoxed
 
         private void LateUpdate()
         {
+            // Game won: the player is frozen (its controller's last velocity would keep the steps going).
+            if (GameUI.MenuOpen)
+            {
+                if (footstepAudio.isPlaying)
+                    footstepAudio.Stop();
+                distanceToStep = FirstStepDistance;
+                return;
+            }
+
             if (!controller.isGrounded)
             {
                 if (hasBeenGrounded)
