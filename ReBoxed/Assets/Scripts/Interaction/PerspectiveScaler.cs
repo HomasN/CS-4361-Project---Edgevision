@@ -26,7 +26,7 @@ namespace ReBoxed
     /// D is an exact copy of the object at distance 1 scaled about the camera
     /// position by a factor D. Every point of the object therefore slides along
     /// its own ray from the camera, which is what lets ObjectGrabber find the
-    /// farthest valid placement with plain raycasts (Superliminal-style).
+    /// farthest valid placement with plain raycasts.
     /// </summary>
     public class PerspectiveScaler : MonoBehaviour
     {
