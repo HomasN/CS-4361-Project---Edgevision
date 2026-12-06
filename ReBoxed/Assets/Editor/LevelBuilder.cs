@@ -372,7 +372,7 @@ namespace ReBoxed.EditorTools
 
             ObjectGrabbable plank = GrabbablePlank(NonCubeBox, "Box_Plank", root, new Vector3(L6ExitX - 2f, y, L6MaxZ - 3f),
                                                    new Vector3(3f, 0.15f, 1.2f), grabbableLayer);
-            ObjectGrabbable step = GrabbableBox(CubeBox, "Box_Step", root, new Vector3(x0 + 2f, top, L6LedgeN - 2.5f),
+            ObjectGrabbable step = GrabbableBox(CubeBox, "Box_Step", root, new Vector3(x0 + 1.43f, top, L6LedgeN - 5.01f), // hand-placed in Levels.unity
                                                 25f, 1.0f, grabbableLayer);
 
             // The pit: falling restarts the level (black wipe); a fallen box comes back to you.
