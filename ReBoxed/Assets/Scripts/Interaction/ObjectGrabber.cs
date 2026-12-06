@@ -62,10 +62,8 @@ namespace ReBoxed
         [SerializeField] private float centerTime = 0.12f;
 
         [Header("Rotation")]
-        [Tooltip("Degrees of yaw per unit of horizontal mouse delta while right click is held.")]
+        [Tooltip("Degrees per unit of mouse delta while right click is held (X turns, Y tilts).")]
         [SerializeField] private float rotateSensitivity = 0.3f;
-        [Tooltip("Degrees the held object tilts (about the player's right axis) per scroll-wheel notch.")]
-        [SerializeField] private float tiltStep = 15f;
 
         private InputAction attackAction;
         private InputAction lookAction;
@@ -85,7 +83,7 @@ namespace ReBoxed
 
         public bool IsHolding => held != null;
 
-        /// <summary>True while right click is held with an object in hand: mouse X spins the object and the camera stops turning.</summary>
+        /// <summary>True while right click is held with an object in hand: the mouse rotates the object and the camera stops turning.</summary>
         public bool IsRotating => held != null && Cursor.lockState == CursorLockMode.Locked &&
                                   Mouse.current != null && Mouse.current.rightButton.isPressed;
 
@@ -158,15 +156,12 @@ namespace ReBoxed
             {
                 if (IsRotating)
                 {
-                    // Spin about the world vertical axis only.
-                    float dx = lookAction != null ? lookAction.ReadValue<Vector2>().x : Mouse.current.delta.ReadValue().x;
-                    yawRelativeRotation = Quaternion.Euler(0f, dx * rotateSensitivity, 0f) * yawRelativeRotation;
+                    // Mouse X spins about the world vertical axis; mouse Y tilts
+                    // forward / back about the player's right axis (e.g. a plank into a ramp).
+                    Vector2 d = lookAction != null ? lookAction.ReadValue<Vector2>() : Mouse.current.delta.ReadValue();
+                    yawRelativeRotation = Quaternion.Euler(0f, d.x * rotateSensitivity, 0f) * yawRelativeRotation;
+                    yawRelativeRotation = Quaternion.AngleAxis(d.y * rotateSensitivity, Vector3.right) * yawRelativeRotation;
                 }
-
-                // Scroll wheel tilts the object forward / back (e.g. to lay a plank as a ramp).
-                float scroll = Mouse.current != null ? Mouse.current.scroll.ReadValue().y : 0f;
-                if (Mathf.Abs(scroll) > 0.01f)
-                    yawRelativeRotation = Quaternion.AngleAxis(Mathf.Sign(scroll) * tiltStep, Vector3.right) * yawRelativeRotation;
             }
         }
 

@@ -15,7 +15,7 @@ namespace ReBoxed.EditorTools
     /// LOOK
     ///   Grid textures are generated with GridBox Architect Lite (1 m cells):
     ///   walls + ceiling white with black lines, floors dark gray with
-    ///   white lines, ledges blueprint blue with white lines. Every surface is a box
+    ///   white lines. Every surface is a box
     ///   mesh whose UVs are baked in WORLD metres, so the grid is always 1 m
     ///   and lines up across neighbouring surfaces. Grabbable objects are
     ///   PolyOne boxes (SM_Boxes_08 cubes, SM_Boxes_09 non-cubes). Doors are two orange sliding panels.
@@ -43,10 +43,11 @@ namespace ReBoxed.EditorTools
     ///   opens while BOTH buttons are pressed: weigh them down with two boxes and
     ///   grow the third into a step to climb up to the door.
     ///
-    /// LEVEL 6  (grand finale, 11 x 26 m, south of Level 5, ceiling y 14)
-    ///   1. A deep chasm splits the room: stretch the wide plank across it as a bridge.
-    ///   2. Tilt the plank (scroll wheel) into a ramp up the 2.2 m blue ledge.
-    ///   3. A second chasm: lay the plank across it so its ends rest on BOTH red
+    /// LEVEL 6  (grand finale, 11 x 35 m, south of Level 5, ceiling y 14)
+    ///   1. An 8 m chasm splits the room: stretch the wide plank across it as a bridge.
+    ///   2. Tilt the plank (right click + mouse up/down) into a ramp up the 3.3 m
+    ///      ledge. A low roof 4 m over the ledge limits how big boxes can be made there.
+    ///   3. A second 8 m chasm: lay the plank across it so its ends rest on BOTH red
     ///      buttons (one each side). That opens the exit door 3 m up the far wall.
     ///   4. Put the last box on the bridge / shelf, grow it into a step, climb out.
     ///   The chasms are deep white shafts fading into black fog. Falling in (black
@@ -93,20 +94,23 @@ namespace ReBoxed.EditorTools
         private const float L5ExitX = 38.5f;
         // Level 6 (same x as levels 4/5), listed north to south.
         private const float L6MaxZ = L5MinZ - T;                         // entrance (Level 5's exit)
-        private const float L6Gap1N = L6MaxZ - 6f, L6Gap1S = L6Gap1N - 4f; // chasm 1: 4 m
+        private const float L6GapLength = 8f;                              // both chasms
+        private const float L6Gap1N = L6MaxZ - 6f, L6Gap1S = L6Gap1N - L6GapLength;
         private const float L6LedgeN = L6Gap1S - 4.5f;                     // floor between chasm 1 and the ledge
-        private const float L6Gap2N = L6LedgeN - 6f, L6Gap2S = L6Gap2N - 3f; // ledge top, then chasm 2: 3 m
+        private const float L6Gap2N = L6LedgeN - 6f, L6Gap2S = L6Gap2N - L6GapLength; // ledge top, then chasm 2
         private const float L6MinZ = L6Gap2S - 2.5f;                       // shelf with the second button
-        private const float L6LedgeTop = LedgeHeight + 2.2f;               // too high to jump onto
+        private const float L6LedgeTop = LedgeHeight + 3.3f;               // ledge and shelf: too high to jump onto
+        private const float L6LedgeRoofY = L6LedgeTop + 4f;                // low roof over the ledge only
         private const float L6ExitY = L6LedgeTop + 3f;                     // exit door sill, 3 m above the shelf
         private const float L6ChasmBottom = LedgeHeight - 60f;             // deep: the bottom is lost in black fog
         private const float L6CeilingY = 14f;
         private const float L6ExitX = 38.5f;
+        private const bool StartAtLevel6 = true;                           // testing: spawn at Level 6's entrance
         private const float WinRoomDepth = 10f;
         private const string BarrierLayerName = "DoorBarrier";
         private static int barrierLayer;
 
-        private static Material wallMat, floorMat, ledgeMat, doorMat, lightPanelMat, voidMat;
+        private static Material wallMat, floorMat, doorMat, lightPanelMat, voidMat;
         private static Mesh meshContainer; // main asset that baked meshes are added to
 
         [MenuItem("ReBoxed/Build Levels")]
@@ -125,7 +129,6 @@ namespace ReBoxed.EditorTools
 
             wallMat = GridMaterial("M_Grid_Wall", new Color(0.97f, 0.97f, 0.97f), new Color(0.05f, 0.05f, 0.05f));  // white with black grid
             floorMat = GridMaterial("M_Grid_Floor", new Color(0.22f, 0.22f, 0.23f), new Color(0.95f, 0.95f, 0.95f)); // dark gray with white grid
-            ledgeMat = GridMaterial("M_Grid_Ledge", new Color(0.13f, 0.33f, 0.62f), new Color(0.95f, 0.97f, 1f));    // blueprint: blue with white grid
             doorMat = PrototypeRoomBuilder.CreateMaterial("M_DoorOrange", new Color(1f, 0.5f, 0.1f));
             voidMat = VoidMaterial();
             lightPanelMat = PrototypeRoomBuilder.CreateMaterial("M_LightPanel", Color.white);
@@ -137,8 +140,11 @@ namespace ReBoxed.EditorTools
             BeginMeshAsset();
 
             GameUI gameUI = PrototypeRoomBuilder.BuildUI();
-            Transform player = PrototypeRoomBuilder.BuildPlayer(gameUI,
-                new Vector3(L1MinX + 1.5f, L1FloorY + 0.1f, 0f), Quaternion.LookRotation(Vector3.right)).transform;
+            Transform player = StartAtLevel6
+                ? PrototypeRoomBuilder.BuildPlayer(gameUI, new Vector3(L6ExitX, LedgeHeight + 0.1f, L6MaxZ - 1.5f),
+                                                   Quaternion.LookRotation(Vector3.back)).transform
+                : PrototypeRoomBuilder.BuildPlayer(gameUI, new Vector3(L1MinX + 1.5f, L1FloorY + 0.1f, 0f),
+                                                   Quaternion.LookRotation(Vector3.right)).transform;
             AddFootsteps(player.gameObject);
 
             BuildLevel1(player, grabbableLayer);
@@ -331,15 +337,18 @@ namespace ReBoxed.EditorTools
             Box(root, "WallWest", new Vector3(minX, bottom, L6MinZ), new Vector3(x0, L6CeilingY, L6MaxZ), wallMat);
             Box(root, "WallEast", new Vector3(x1, bottom, L6MinZ), new Vector3(maxX, L6CeilingY, L6MaxZ), wallMat);
 
-            // Floors either side of chasm 1, the blue ledge and the blue shelf.
+            // Floors either side of chasm 1, the ledge and the shelf (all the same floor grid).
             // Walkable tops, in path order (the first is the entrance platform).
             var platforms = new Object[]
             {
                 Box(root, "FloorStart", new Vector3(x0, y - T, L6Gap1N), new Vector3(x1, y, L6MaxZ), floorMat).GetComponent<Collider>(),
                 Box(root, "FloorMiddle", new Vector3(x0, y - T, L6LedgeN), new Vector3(x1, y, L6Gap1S), floorMat).GetComponent<Collider>(),
-                Box(root, "Ledge", new Vector3(x0, y, L6Gap2N), new Vector3(x1, top, L6LedgeN), ledgeMat).GetComponent<Collider>(),
-                Box(root, "Shelf", new Vector3(x0, y, L6MinZ), new Vector3(x1, top, L6Gap2S), ledgeMat).GetComponent<Collider>(),
+                Box(root, "Ledge", new Vector3(x0, y, L6Gap2N), new Vector3(x1, top, L6LedgeN), floorMat).GetComponent<Collider>(),
+                Box(root, "Shelf", new Vector3(x0, y, L6MinZ), new Vector3(x1, top, L6Gap2S), floorMat).GetComponent<Collider>(),
             };
+
+            // Low roof over the ledge: limits how far (so how big) a box can be pushed there.
+            Box(root, "LedgeRoof", new Vector3(x0, L6LedgeRoofY, L6Gap2N), new Vector3(x1, L6CeilingY, L6LedgeN), wallMat);
 
             // Chasms: walls down to a far-off bottom (boxes that fall in respawn).
             Transform chasms = Group(root, "Chasms");
